@@ -1,3 +1,7 @@
+# SJD (development)
+
+* `sepNMF()` gains `method = c("hals", "brunet")`, `max_ite` and `tol`. The default `"hals"` uses the same solver as the first stage of `twoStageNMF()`; `method = "brunet"` reproduces the previous behaviour.
+
 # SJD 1.0.1
 
 * `sjdWrap()` gains a new `useNewestVersion` argument, passed through to `getMatch()`, to control whether the newest Ensembl version is used for gene matching. Default is `FALSE`, matching previous behavior.

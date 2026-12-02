@@ -5,11 +5,19 @@
 #' @param dataset A list of one element containing the dataframe/matrix to be decomposed
 #' @param comp_num Number of NMFs to be extracted
 #' @param weighting Weighting of each dataset, initialized to be NULL
-#' @param perturbation A small perturbation to ensure nmf works well
+#' @param perturbation A small perturbation added to each dataset before the NMF when
+#'   \code{method = "brunet"} (the KL loss is undefined at zero). Not used by \code{"hals"}.
 #' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
 #' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it FALSE
 #' @param screen_prob A vector of probabilies for genes to be chosen
-#' @param ... extra arguments passed to NMF::nmf, which can be used to specify optimization parameters
+#' @param method Algorithm used for each dataset's NMF. \code{"hals"} (default) minimizes the
+#'   Frobenius (least-squares) loss with hierarchical alternating least squares, the same solver
+#'   used for the first stage of \code{twoStageNMF()}. \code{"brunet"} reproduces the previous
+#'   behaviour: \code{NMF::nmf()} with its default algorithm (KL divergence).
+#' @param max_ite Maximum number of iterations. Used only when \code{method = "hals"}.
+#' @param tol Relative change in the error at which the \code{"hals"} iterations stop.
+#'   Used only when \code{method = "hals"}.
+#' @param ... extra arguments passed to NMF::nmf when \code{method = "brunet"}; ignored otherwise
 #'
 #' @importFrom NMF nmf
 #'
@@ -24,7 +32,9 @@
 #'
 #' @export
 
-sepNMF <- function(dataset, comp_num, weighting = NULL, perturbation = 0.0001, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL, ...){
+sepNMF <- function(dataset, comp_num, weighting = NULL, perturbation = 0.0001, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL, method = c("hals", "brunet"), max_ite = 1000, tol = 1e-4, ...){
+
+    method <- match.arg(method)
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
@@ -46,30 +56,35 @@ sepNMF <- function(dataset, comp_num, weighting = NULL, perturbation = 0.0001, e
     list_score = list()
 
     for(i in 1:N){
-      
-      nmf_temp = nmf(dataset[[i]] + perturbation, comp_num[i], ...)
-      
-      component = nmf_temp@fit@W
-      score = nmf_temp@fit@H
-      
+
+        if (method == "brunet") {
+            nmf_temp = nmf(dataset[[i]] + perturbation, comp_num[i], ...)
+            component = nmf_temp@fit@W
+            score = nmf_temp@fit@H
+        } else {
+            fit = halsNMF(dataset[[i]], comp_num[i], max_ite = max_ite, tol = tol)
+            component = fit$W
+            score = fit$H
+        }
+
       # Max-normalize each component's sample scores to [0,1]
       # Compensate by scaling gene embeddings to preserve reconstruction
       eps <- 1e-12
-      
+
       for(k in 1:nrow(score)){
-        
+
         component_max <- max(score[k, ], na.rm = TRUE)
-        
+
         if(component_max > eps){
-          
+
           # Normalize sample scores (H)
           score[k, ] <- score[k, ] / component_max
-          
+
           # Compensate by scaling gene embeddings (W)
           component[, k] <- component[, k] * component_max
         }
       }
-      
+
       list_component[[i]] = component
       list_score[[i]] = score
     }

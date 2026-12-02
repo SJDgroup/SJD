@@ -12,6 +12,9 @@ sepNMF(
   enable_normalization = TRUE,
   column_sum_normalization = FALSE,
   screen_prob = NULL,
+  method = c("hals", "brunet"),
+  max_ite = 1000,
+  tol = 1e-04,
   ...
 )
 }
@@ -22,7 +25,8 @@ sepNMF(
 
 \item{weighting}{Weighting of each dataset, initialized to be NULL}
 
-\item{perturbation}{A small perturbation to ensure nmf works well}
+\item{perturbation}{A small perturbation added to each dataset before the NMF when
+\code{method = "brunet"} (the KL loss is undefined at zero). Not used by \code{"hals"}.}
 
 \item{enable_normalization}{An argument to decide whether to use normalizaiton or not,  default is TRUE}
 
@@ -30,7 +34,17 @@ sepNMF(
 
 \item{screen_prob}{A vector of probabilies for genes to be chosen}
 
-\item{...}{extra arguments passed to NMF::nmf, which can be used to specify optimization parameters}
+\item{method}{Algorithm used for each dataset's NMF. \code{"hals"} (default) minimizes the
+Frobenius (least-squares) loss with hierarchical alternating least squares, the same solver
+used for the first stage of \code{twoStageNMF()}. \code{"brunet"} reproduces the previous
+behaviour: \code{NMF::nmf()} with its default algorithm (KL divergence).}
+
+\item{max_ite}{Maximum number of iterations. Used only when \code{method = "hals"}.}
+
+\item{tol}{Relative change in the error at which the \code{"hals"} iterations stop.
+Used only when \code{method = "hals"}.}
+
+\item{...}{extra arguments passed to NMF::nmf when \code{method = "brunet"}; ignored otherwise}
 }
 \value{
 A list of scores and component
