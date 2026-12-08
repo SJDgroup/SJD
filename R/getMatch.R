@@ -31,7 +31,7 @@
 #' @export
 
 getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, moreAttrNew = NA, forceINPUTorder1to1=TRUE,useNewestVersion=NA){
-
+print(genes[1:3])
 	species = data.frame(
         species.nm = c("human", "mouse", "roundworm",
                        "fruitfly", "zebrafish", "frog", "chicken", "rat", "guinea pig",
