@@ -57,11 +57,12 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
     
     Ngs=length(genes)
 	Nks=ceiling(Ngs/1000)#number of 1k chunks we need to send becasue Ensembl REST API allows only 1k requests!!!!????
-	cat("N genes =", Ngs,", so sending", Nks, "chunks of 1,000 genes to Ensembl REST API via remart (1k is the limit). This may take a while ...\n")
+	cat("N genes input = ", Ngs)
 
 
 	
 	if(inSpecies!=newSpecies){
+	cat("N genes =", Ngs,", so sending", Nks, "chunks of 1,000 genes to Ensembl REST API via remart (1k is the limit). This may take a while ...\n")
 		if(length(genes)<=1000){tbl.match = getLDS(attributes = atb.in, species = inSpecies, filters = filter, values = genes, speciesL = newSpecies, attributesL = atb.new)}
 		if(length(genes)>1000){
 			for(ii in 1:Nks){
@@ -90,6 +91,7 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
 
 	
 	if(inSpecies==newSpecies&inSpecies!="human"&inSpecies!="rat"&inSpecies!="mouse"){
+	cat("N genes =", Ngs,", so sending", Nks, "chunks of 1,000 genes to Ensembl REST API via remart (1k is the limit). This may take a while ...\n")
 		if(length(genes)<=1000){tbl.match = getBM(attributes = atb.in, species = inSpecies, filters = filter, values = genes)}
 		if(length(genes)>1000){
 			for(ii in 1:Nks){
