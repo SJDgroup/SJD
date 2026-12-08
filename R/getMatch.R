@@ -70,8 +70,8 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
 				}
 		}
 	}
-	
-	if(inSpecies==newSpecies){
+
+	if(inSpecies==newSpecies&inSpecies!="human"&inSpecies!="rat"&inSpecies!="mouse"){
 		if(length(genes)<=1000){tbl.match = getBM(attributes = atb.in, species = inSpecies, filters = filter, values = genes)}
 		if(length(genes)>1000){
 			for(ii in 1:Nks){
@@ -82,6 +82,25 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
 				}
 		}
 	}
+
+	if(inSpecies==newSpecies&inSpecies=="human"){
+		library(AnnotationDbi);library(org.Hs.eg.db)
+		if(inType == "ensembl"){symbols <- mapIds(org.Hs.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
+		if(inType == "symbol"){ensembls <- mapIds(org.Hs.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls)}
+	}
+
+	if(inSpecies==newSpecies&inSpecies=="mouse"){
+		library(AnnotationDbi);library(org.Mm.eg.db)
+		if(inType == "ensembl"){symbols <- mapIds(org.Mm.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
+		if(inType == "symbol"){ensembls <- mapIds(org.Mm.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls)}
+	}
+
+	if(inSpecies==newSpecies&inSpecies=="rat"){
+		library(AnnotationDbi);library(org.Rn.eg.db)
+		if(inType == "ensembl"){symbols <- mapIds(org.Rn.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
+		if(inType == "symbol"){ensembls <- mapIds(org.Rn.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls)}
+	}
+
 
     cat("We found ", dim(tbl.match)[1], " matches\n")
 	
