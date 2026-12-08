@@ -121,22 +121,22 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
 	
 	if(inSpecies==newSpecies&inSpecies=="human"){
 		library(AnnotationDbi);library(org.Hs.eg.db)
-		if(inType == "ensembl"){symbols <- mapIds(org.Hs.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
-		if(inType == "symbol"){ensembls <- mapIds(org.Hs.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls)}
+		if(inType == "ensembl"){symbols <- mapIds(org.Hs.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=genes,external_gene_name=symbols)}
+		if(inType == "symbol"){ensembls <- mapIds(org.Hs.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls,external_gene_name=genes)}
 	}
 
 	
 	if(inSpecies==newSpecies&inSpecies=="mouse"){
 		library(AnnotationDbi);library(org.Mm.eg.db)
-		if(inType == "ensembl"){symbols <- mapIds(org.Mm.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
-		if(inType == "symbol"){ensembls <- mapIds(org.Mm.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls)}
+		if(inType == "ensembl"){symbols <- mapIds(org.Mm.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=genes,external_gene_name=symbols)}
+		if(inType == "symbol"){ensembls <- mapIds(org.Mm.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls,external_gene_name=genes)}
 	}
 
 	
 	if(inSpecies==newSpecies&inSpecies=="rat"){
 		library(AnnotationDbi);library(org.Rn.eg.db)
-		if(inType == "ensembl"){symbols <- mapIds(org.Rn.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
-		if(inType == "symbol"){ensembls <- mapIds(org.Rn.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls)}
+		if(inType == "ensembl"){symbols <- mapIds(org.Rn.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=genes,external_gene_name=symbols)}
+		if(inType == "symbol"){ensembls <- mapIds(org.Rn.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls,external_gene_name=genes)}
 	}
 
 	
