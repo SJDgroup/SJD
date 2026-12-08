@@ -104,13 +104,14 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
 
     cat("We found ", dim(tbl.match)[1], " matches\n")
 	
-    if(forceINPUTorder1to1){
+    if(forceINPUTorder1to1){print("force")
 		if(inType=="symbol"){indx=match(genes,tbl.match[,"external_gene_name"])}
 		if(inType=="ensembl"){indx=match(genes,tbl.match[,"ensembl_gene_id"])}
 		tbl.match=tbl.match[indx,]
 	}
 	if(!forceINPUTorder1to1){cat("!forceINPUTorder1to1 - not yet implemented - this could be useful for many to one mappings such as fish to mammal.\n")}
 
+	print("dsc")
 	tbl.match[, "description"] = gsub(" \\[.*", "", tbl.match[, "description"])
     if(inSpecies!=newSpecies){
 		tbl.match[, "description.1"] = gsub(" \\[.*", "", tbl.match[, "description.1"])
