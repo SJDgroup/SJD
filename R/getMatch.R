@@ -69,6 +69,20 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
 				if(ii==Nks){tbl.match=rbind(tbl.match,getLDS(attributes = atb.in, species = inSpecies, filters = filter, values = genes[((1000*ii)-999):Ngs], speciesL = newSpecies, attributesL = atb.new))}
 				}
 		}
+
+	    if(forceINPUTorder1to1){
+			if(inType=="symbol"){indx=match(genes,tbl.match[,"external_gene_name"])}
+			if(inType=="ensembl"){indx=match(genes,tbl.match[,"ensembl_gene_id"])}
+			tbl.match=tbl.match[indx,]
+		}
+		if(!forceINPUTorder1to1){cat("!forceINPUTorder1to1 - not yet implemented - this could be useful for many to one mappings such as fish to mammal.\n")}
+		tbl.match[, "description"] = gsub(" \\[.*", "", tbl.match[, "description"])
+	    if(inSpecies!=newSpecies){
+			tbl.match[, "description.1"] = gsub(" \\[.*", "", tbl.match[, "description.1"])
+			colnames(tbl.match)[1:length(atb.in)] = paste0(colnames(tbl.match)[1:length(atb.in)], ".", inSpecies)
+	    	colnames(tbl.match)[(length(atb.in) + 1):(length(atb.in) + length(atb.new))] = paste0(colnames(tbl.match)[(length(atb.in) + 1):(length(atb.in) + length(atb.new))], ".", newSpecies)
+		}
+
 	}
 
 	if(inSpecies==newSpecies&inSpecies!="human"&inSpecies!="rat"&inSpecies!="mouse"){
@@ -81,20 +95,37 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
 				if(ii==Nks){tbl.match=rbind(tbl.match,getBM(attributes = atb.in, species = inSpecies, filters = filter, values = genes[((1000*ii)-999):Ngs]))}
 				}
 		}
+
+	    if(forceINPUTorder1to1){
+			if(inType=="symbol"){indx=match(genes,tbl.match[,"external_gene_name"])}
+			if(inType=="ensembl"){indx=match(genes,tbl.match[,"ensembl_gene_id"])}
+			tbl.match=tbl.match[indx,]
+		}
+		if(!forceINPUTorder1to1){cat("!forceINPUTorder1to1 - not yet implemented - this could be useful for many to one mappings such as fish to mammal.\n")}
+		tbl.match[, "description"] = gsub(" \\[.*", "", tbl.match[, "description"])
+	    if(inSpecies!=newSpecies){
+			tbl.match[, "description.1"] = gsub(" \\[.*", "", tbl.match[, "description.1"])
+			colnames(tbl.match)[1:length(atb.in)] = paste0(colnames(tbl.match)[1:length(atb.in)], ".", inSpecies)
+	    	colnames(tbl.match)[(length(atb.in) + 1):(length(atb.in) + length(atb.new))] = paste0(colnames(tbl.match)[(length(atb.in) + 1):(length(atb.in) + length(atb.new))], ".", newSpecies)
+		}
+
 	}
 
+	
 	if(inSpecies==newSpecies&inSpecies=="human"){
 		library(AnnotationDbi);library(org.Hs.eg.db)
 		if(inType == "ensembl"){symbols <- mapIds(org.Hs.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
 		if(inType == "symbol"){ensembls <- mapIds(org.Hs.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls)}
 	}
 
+	
 	if(inSpecies==newSpecies&inSpecies=="mouse"){
 		library(AnnotationDbi);library(org.Mm.eg.db)
 		if(inType == "ensembl"){symbols <- mapIds(org.Mm.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
 		if(inType == "symbol"){ensembls <- mapIds(org.Mm.eg.db, keys = genes, column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first");tbl.match=data.frame(ensembl_gene_id=ensembls)}
 	}
 
+	
 	if(inSpecies==newSpecies&inSpecies=="rat"){
 		library(AnnotationDbi);library(org.Rn.eg.db)
 		if(inType == "ensembl"){symbols <- mapIds(org.Rn.eg.db, keys = genes, column = "SYMBOL", keytype = "ENSEMBL", multiVals = "first");tbl.match=data.frame(external_gene_name=symbols)}
@@ -104,21 +135,6 @@ getMatch <- function(genes, inSpecies, inType, newSpecies, moreAttrIn = NA, more
 
     cat("We found ", dim(tbl.match)[1], " matches\n")
 	
-    if(forceINPUTorder1to1){print("force")
-		if(inType=="symbol"){indx=match(genes,tbl.match[,"external_gene_name"])}
-		if(inType=="ensembl"){indx=match(genes,tbl.match[,"ensembl_gene_id"])}
-		tbl.match=tbl.match[indx,]
-	}
-	if(!forceINPUTorder1to1){cat("!forceINPUTorder1to1 - not yet implemented - this could be useful for many to one mappings such as fish to mammal.\n")}
-
-	print("dsc")
-	tbl.match[, "description"] = gsub(" \\[.*", "", tbl.match[, "description"])
-    if(inSpecies!=newSpecies){
-		tbl.match[, "description.1"] = gsub(" \\[.*", "", tbl.match[, "description.1"])
-		colnames(tbl.match)[1:length(atb.in)] = paste0(colnames(tbl.match)[1:length(atb.in)], ".", inSpecies)
-    	colnames(tbl.match)[(length(atb.in) + 1):(length(atb.in) + length(atb.new))] = paste0(colnames(tbl.match)[(length(atb.in) + 1):(length(atb.in) + length(atb.new))], ".", newSpecies)
-	}
-
 	##### have to do some more work and link to "!forceINPUTorder1to1" above to say this:
     #cat(sum(duplicated(tbl.match[, 1])), " of those are duplicates and only keeping the 1st of each\n")
 	
