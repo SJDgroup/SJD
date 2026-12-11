@@ -30,15 +30,19 @@ concatNMF(
 
 \item{perturbation}{the perturbation of the 0 element in the analysis}
 
-\item{proj_dataset}{The dataset(s) to be projected on.}
+\item{proj_dataset}{A single matrix (genes in rows, samples in columns) to be projected onto the components. Row names, if present, are matched to the gene names of the components.}
 
-\item{proj_group}{A listed of boolean combinations indicating which groupings should be used for each projected dataset.The length of proj_group should match the length of proj_dataset, and the length of each concatenated boolean combination should match the length of the parameter group.}
+\item{proj_group}{A logical vector indicating which groupings (components) should be used for the projected dataset. Its length must equal the length of the parameter group.}
 
 \item{enable_normalization}{An argument to decide whether to use normalizaiton or not,  default is TRUE}
 
 \item{column_sum_normalization}{An argument to decide whether to use column sum normalization or not, default it FALSE}
 
 \item{screen_prob}{A vector of probabilies for genes to be chosen}
+
+\item{max_ite}{The maximum number of iterations of the projection step, default value is set to 1000}
+
+\item{max_err}{The relative change in loss between two iterations below which the projection step stops, default value is set to 0.0001}
 }
 \value{
 A list contains the component and the score of each dataset on every component after concatNMF algorithm
@@ -53,8 +57,8 @@ matrix(runif(5000, 1, 2), nrow = 100, ncol = 50),
 matrix(runif(5000, 1, 2), nrow = 100, ncol = 50))
 group = list(c(1,2,3,4), c(1,2), c(3,4), c(1,3), c(2,4), c(1), c(2), c(3), c(4))
 comp_num = c(2,2,2,2,2,2,2,2,2)
-proj_dataset = list(matrix(runif(5000, 1, 2), nrow = 100, ncol = 50))
-proj_group = list(c(TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
+proj_dataset = matrix(runif(5000, 1, 2), nrow = 100, ncol = 50)
+proj_group = c(TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE)
 res_concatNMF = concatNMF(
 dataset,
 group,

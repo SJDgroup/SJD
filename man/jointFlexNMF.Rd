@@ -25,9 +25,9 @@ jointFlexNMF(
 
 \item{comp_num}{A vector indicates the dimension of each compoent}
 
-\item{gene_score}{The known gene embedding columns/patterns to be fixed}
+\item{gene_score}{A genes x sum(comp_num) matrix of known gene embeddings. Nonzero columns are held fixed; all-zero columns are estimated. Must have as many columns as sample_score has rows.}
 
-\item{sample_score}{The known sample score columns/patterns to be fixed}
+\item{sample_score}{A sum(comp_num) x (total number of samples) matrix of known sample scores, with the samples of the datasets concatenated in order. Nonzero rows are held fixed; all-zero rows are estimated. A component group must be zero in the datasets that are not part of that group.}
 
 \item{weighting}{Weighting of each dataset, initialized to be NULL}
 
@@ -56,8 +56,11 @@ matrix(runif(5000, 1, 2), nrow = 100, ncol = 50),
 matrix(runif(5000, 1, 2), nrow = 100, ncol = 50))
 group = list(c(1,2,3,4), c(1,2), c(3,4), c(1,3), c(2,4), c(1), c(2), c(3), c(4))
 comp_num = c(2,2,2,2,2,2,2,2,2)
-gene_score = matrix(runif(200, 1, 2), nrow = 100, ncol = 2)
-sample_score = matrix(runif(400, 1, 2), nrow = 2, ncol = 200)
+## fix the first component of the first group (shared by all 4 datasets)
+gene_score = matrix(0, nrow = 100, ncol = sum(comp_num))
+gene_score[, 1] = runif(100, 1, 2)
+sample_score = matrix(0, nrow = sum(comp_num), ncol = 200)
+sample_score[1, ] = runif(200, 1, 2)
 res_jointFlexNMF = jointFlexNMF(
 dataset,
 group,
