@@ -40,8 +40,13 @@
 #' @export
 
 jointICA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, max_err = 0.0001, proj_dataset = NULL, proj_group = NULL, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
-    jointPCA_res = jointPCA(dataset, group, comp_num, weighting, max_ite, max_err)
-
+#    jointPCA_res = jointPCA(dataset, group, comp_num, weighting, max_ite, max_err)
+jointPCA_res = jointPCA(
+    dataset, group, comp_num, weighting, max_ite, max_err,
+    enable_normalization = enable_normalization,
+    column_sum_normalization = column_sum_normalization,
+    screen_prob = screen_prob
+)
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
     gene_name = geneNameExtractor(dataset)
