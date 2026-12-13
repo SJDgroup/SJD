@@ -41,8 +41,13 @@
 #' @export
 
 twoStageiLCA <- function(dataset, group, comp_num, weighting = NULL, backup = 0, plotting = FALSE, proj_dataset = NULL, proj_group = NULL, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
-    twoStageLCA_out = twoStageLCA(dataset, group, comp_num, weighting, backup)
-
+#    twoStageLCA_out = twoStageLCA(dataset, group, comp_num, weighting, backup)
+twoStageLCA_out = twoStageLCA(
+    dataset, group, comp_num, weighting, backup,
+    enable_normalization = enable_normalization,
+    column_sum_normalization = column_sum_normalization,
+    screen_prob = screen_prob
+)
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
     gene_name = geneNameExtractor(dataset)
