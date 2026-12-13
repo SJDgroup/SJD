@@ -68,11 +68,37 @@ normalizeData <- function(dataset, enable_normalization = TRUE, column_sum_norma
           }
         }else{
           if(is.list(dataset)){
-            dataset = lapply(dataset, FUN = function(x){
-              scale(t(scale(t(x), scale = FALSE)))
-            })
+            #dataset = lapply(dataset, FUN = function(x){
+            #  scale(t(scale(t(x), scale = FALSE)))
+            #})
+              dataset = lapply(dataset, FUN = function(x){
+                x = scale(t(scale(t(x), scale = FALSE)))
+                s = attr(x, "scaled:scale")
+            
+                if (any(!is.finite(s) | s == 0)) {
+                    stop(
+                        "Column scaling encountered a zero or non-finite standard deviation after row centering. ",
+                        "Please check your input data and gene filtering.",
+                        call. = FALSE
+                    )
+                }
+            
+                x
+              })
+              
           } else{
-            dataset = scale(t(scale(t(dataset), scale = FALSE)))
+#            dataset = scale(t(scale(t(dataset), scale = FALSE)))
+                dataset = scale(t(scale(t(dataset), scale = FALSE)))
+                s = attr(dataset, "scaled:scale")
+                
+                if (any(!is.finite(s) | s == 0)) {
+                    stop(
+                        "Column scaling encountered a zero or non-finite standard deviation after row centering. ",
+                        "Please check your input data and gene filtering.",
+                        call. = FALSE
+                    )
+                }
+              
           }
         }
     }else{
