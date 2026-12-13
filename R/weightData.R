@@ -17,13 +17,34 @@
 #'
 #' @export
 
-weightData <- function(dataset, weighting){
-    if(is.null(weighting)){
+#weightData <- function(dataset, weighting){
+#    if(is.null(weighting)){
+#        return(dataset)
+#    }
+#
+#    for(i in 1 : length(dataset)){
+#        dataset[[i]] = dataset[[i]] * weighting[i]
+#    }
+#
+#    return(dataset)
+#}
+
+weightData <- function(dataset, weighting) {
+    if (is.null(weighting)) {
         return(dataset)
     }
 
-    for(i in 1 : length(dataset)){
-        dataset[[i]] = dataset[[i]] * weighting[i]
+    if (!is.numeric(weighting) ||
+        length(weighting) != length(dataset) ||
+        any(!is.finite(weighting) | weighting <= 0)) {
+        stop(
+            "weighting must contain one positive, finite weight per dataset.",
+            call. = FALSE
+        )
+    }
+
+    for (i in seq_along(dataset)) {
+        dataset[[i]] = dataset[[i]] * sqrt(weighting[i])
     }
 
     return(dataset)
