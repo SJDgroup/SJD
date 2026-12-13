@@ -39,11 +39,31 @@ normalizeData <- function(dataset, enable_normalization = TRUE, column_sum_norma
         if(column_sum_normalization){
           if(is.list(dataset)){
             dataset = lapply(dataset, FUN = function(x){
-                cs=colSums(x);cs=cs/min(cs)
+                cs=colSums(x)
+                
+                if (any(!is.finite(cs) | cs <= 0)) {
+                stop(
+                    "Column-sum normalization requires positive, finite column sums. ",
+                    "Please check your input data and gene filtering.",
+                    call. = FALSE
+                    )
+                }
+                
+                cs=cs/min(cs)
                 t(scale(t(sweep(x,2,cs,"/")),scale = FALSE))
             })
           }else{
-              cs=colSums(dataset);cs=cs/min(cs)
+              cs=colSums(dataset)
+                
+                if (any(!is.finite(cs) | cs <= 0)) {
+                stop(
+                    "Column-sum normalization requires positive, finite column sums. ",
+                    "Please check your input data and gene filtering.",
+                    call. = FALSE
+                    )
+                }
+                
+              cs=cs/min(cs)
               dataset = t(scale(t(sweep(dataset,2,cs,"/")),scale = FALSE))
           }
         }else{
@@ -113,6 +133,15 @@ columnSumScale <- function(x, block_bytes = 64 * 1024^2){
         return(x)
     }
     cs <- colSums(x)
+
+    if (any(!is.finite(cs) | cs <= 0)) {
+    stop(
+        "Column-sum normalization requires positive, finite column sums. ",
+        "Please check your input data and gene filtering.",
+        call. = FALSE
+        )
+    }
+    
     cs <- cs / min(cs)
     block <- max(1L, as.integer(block_bytes / (8 * max(p, 1L))))
     for(start in seq(1L, n, by = block)){
