@@ -37,8 +37,13 @@
 #' @export
 
 concatICA <- function(dataset, group, comp_num, weighting = NULL, proj_dataset = NULL, proj_group = NULL, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
-    concatPCA_out = concatPCA(dataset, group, comp_num, weighting)
-
+#    concatPCA_out = concatPCA(dataset, group, comp_num, weighting)
+concatPCA_out = concatPCA(
+    dataset, group, comp_num, weighting,
+    enable_normalization = enable_normalization,
+    column_sum_normalization = column_sum_normalization,
+    screen_prob = screen_prob
+)
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
     gene_name = geneNameExtractor(dataset)
