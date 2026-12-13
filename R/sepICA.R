@@ -23,8 +23,14 @@
 #' @export
 
 sepICA <- function(dataset, comp_num, weighting = NULL, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
-    sepPCA_res = sepPCA(dataset, comp_num)
-
+#    sepPCA_res = sepPCA(dataset, comp_num)
+sepPCA_res = sepPCA(
+    dataset, comp_num,
+    weighting = weighting,
+    enable_normalization = enable_normalization,
+    column_sum_normalization = column_sum_normalization,
+    screen_prob = screen_prob
+)
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
     gene_name = geneNameExtractor(dataset)
