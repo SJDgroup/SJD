@@ -80,6 +80,14 @@ twoStageiLCA.rank <- function(dataset, group, weighting = NULL, total_number = N
         data_comp_total[[i]] = svd_temp$u[, 1 : data_comp_num[i]]
     }
 
+    ### Preserve initial subspaces for weighted decomposition
+    if(!is.null(weighting)){
+        data_comp_initial = data_comp_total
+    }
+    
+    ### Record the estimated rank of each grouping
+    comp_num = rep(0, K)
+
     ## Output the component and scores
     list_component = list()
     list_score = list()
@@ -114,6 +122,7 @@ twoStageiLCA.rank <- function(dataset, group, weighting = NULL, total_number = N
         }
 
         index = which(temp_comp_svd$d^2 > threshold[i])
+        comp_num[i] = length(index)###
         if(length(index) > 0){
             list_component[[i]] = matrix(temp_comp_svd$u[, 1 : length(index)], nrow = p)
             for(j in 1 : N){
@@ -123,6 +132,47 @@ twoStageiLCA.rank <- function(dataset, group, weighting = NULL, total_number = N
         }
     }
 
+### Repeat Stage 2 with weighting and fixed ranks
+if(!is.null(weighting)){
+
+    data_comp_total = weightData(data_comp_initial, weighting)
+
+    for(i in seq_len(K)){
+
+        if(comp_num[i] == 0){
+            next
+        }
+
+        temp_comp = c()
+        for(j in group[[i]]){
+            temp_comp = cbind(temp_comp, data_comp_total[[j]])
+        }
+
+        ### Orthogonalize against previously identified components
+        if(i >= 2){
+            for(j in seq_len(i - 1)){
+                temp_comp = temp_comp -
+                    list_component[[j]] %*%
+                    (t(list_component[[j]]) %*% temp_comp)
+            }
+        }
+
+        temp_comp_svd = svd(temp_comp)
+
+        list_component[[i]] = matrix(
+            temp_comp_svd$u[, seq_len(comp_num[i]), drop = FALSE],
+            nrow = p
+        )
+
+        ## Remove identified components from all subspaces
+        for(j in seq_len(N)){
+            data_comp_total[[j]] = data_comp_total[[j]] -
+                list_component[[i]] %*%
+                (t(list_component[[i]]) %*% data_comp_total[[j]])
+        }
+    }
+}
+###
     ## compute the score for each dataset
     for(i in 1 : K){
         for(j in 1 : N){
