@@ -20,7 +20,13 @@ sepNMF(
 
 \item{comp_num}{Number of NMFs to be extracted}
 
-\item{weighting}{Weighting of each dataset, initialized to be NULL}
+\item{weighting}{A numeric vector of positive, finite relative weights,
+with one weight per dataset in the order supplied in dataset.
+Weights are applied internally using their square roots so that the
+specified weights correspond to relative coefficients in squared-norm
+objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
+a nominal weight equal to the combined weights of the first three.
+The default is NULL, indicating no differential weighting.}
 
 \item{perturbation}{A small perturbation to ensure nmf works well}
 

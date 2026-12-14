@@ -9,7 +9,13 @@
 #' @param comp_num A vector indicates the dimension of each compoent
 #' @param gene_score A genes x sum(comp_num) matrix of known gene embeddings. Nonzero columns are held fixed; all-zero columns are estimated. Must have as many columns as sample_score has rows.
 #' @param sample_score A sum(comp_num) x (total number of samples) matrix of known sample scores, with the samples of the datasets concatenated in order. Nonzero rows are held fixed; all-zero rows are estimated. A component group must be zero in the datasets that are not part of that group.
-#' @param weighting Weighting of each dataset, initialized to be NULL
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset in the order supplied in dataset.
+#' Weights are applied internally using their square roots so that the
+#' specified weights correspond to relative coefficients in squared-norm
+#' objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
+#' a nominal weight equal to the combined weights of the first three.
+#' The default is NULL, indicating no differential weighting.
 #' @param max_ite The maximum number of iterations for the jointNMF algorithms to run, default value is set to 100
 #' @param max_err The maximum error of loss between two iterations, or the program will terminate and return, default value is set to be 0.0001
 #' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE

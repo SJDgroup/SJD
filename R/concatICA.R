@@ -5,7 +5,13 @@
 #' @param dataset A list of dataset to be analyzed
 #' @param group A list of grouping of the datasets, indicating the relationship between datasets
 #' @param comp_num A vector indicates the dimension of each compoent
-#' @param weighting Weighting of each dataset, initialized to be NULL
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset in the order supplied in dataset.
+#' Weights are applied internally using their square roots so that the
+#' specified weights correspond to relative coefficients in squared-norm
+#' objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
+#' a nominal weight equal to the combined weights of the first three.
+#' The default is NULL, indicating no differential weighting.
 #' @param proj_dataset The dataset(s) to be projected on. 
 #' @param proj_group A listed of boolean combinations indicating which groupings should be used for each projected dataset.The length of proj_group should match the length of proj_dataset, and the length of each concatenated boolean combination should match the length of the parameter group.
 #' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE

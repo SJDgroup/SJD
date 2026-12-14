@@ -3,7 +3,10 @@
 #' To weight each data set based on input weighting vector
 #'
 #' @param dataset A list of data sets
-#' @param weighting A vector of weighting constant for each data set
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset. Each matrix is multiplied by the square
+#' root of its corresponding weight. If NULL, the matrices are returned
+#' unchanged.
 #'
 #' @return A list of weighted data sets
 #'

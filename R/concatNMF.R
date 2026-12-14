@@ -5,7 +5,13 @@
 #' @param dataset A list of dataset to be analyzed
 #' @param group A list of grouping of the datasets, indicating the relationship between datasets
 #' @param comp_num A vector indicates the dimension of each compoent
-#' @param weighting Weighting of each dataset, initialized to be NULL
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset in the order supplied in dataset.
+#' Weights are applied internally using their square roots so that the
+#' specified weights correspond to relative coefficients in squared-norm
+#' objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
+#' a nominal weight equal to the combined weights of the first three.
+#' The default is NULL, indicating no differential weighting.
 #' @param perturbation the perturbation of the 0 element in the analysis
 #' @param proj_dataset A single matrix (genes in rows, samples in columns) to be projected onto the components. Row names, if present, are matched to the gene names of the components.
 #' @param proj_group A logical vector indicating which groupings (components) should be used for the projected dataset. Its length must equal the length of the parameter group.

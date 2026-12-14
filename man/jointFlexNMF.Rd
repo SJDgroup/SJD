@@ -29,7 +29,13 @@ jointFlexNMF(
 
 \item{sample_score}{A sum(comp_num) x (total number of samples) matrix of known sample scores, with the samples of the datasets concatenated in order. Nonzero rows are held fixed; all-zero rows are estimated. A component group must be zero in the datasets that are not part of that group.}
 
-\item{weighting}{Weighting of each dataset, initialized to be NULL}
+\item{weighting}{A numeric vector of positive, finite relative weights,
+with one weight per dataset in the order supplied in dataset.
+Weights are applied internally using their square roots so that the
+specified weights correspond to relative coefficients in squared-norm
+objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
+a nominal weight equal to the combined weights of the first three.
+The default is NULL, indicating no differential weighting.}
 
 \item{max_ite}{The maximum number of iterations for the jointNMF algorithms to run, default value is set to 100}
 
