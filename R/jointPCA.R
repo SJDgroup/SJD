@@ -51,7 +51,7 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ### gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -61,6 +61,9 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
         dataset = geneScreen(dataset, screen_prob)
     }
 
+    ### Obtain gene names after screening
+    gene_name = geneNameExtractor(dataset)
+    
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
     dataset = balanceData(dataset)
     dataset = weightData(dataset, weighting)
