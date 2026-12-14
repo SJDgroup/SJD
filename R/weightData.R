@@ -52,3 +52,20 @@ weightData <- function(dataset, weighting) {
 
     return(dataset)
 }
+
+###
+unweightScores <- function(list_score, group, weighting){
+
+    if(is.null(weighting)){
+        return(list_score)
+    }
+
+    for(i in seq_along(group)){
+        for(j in group[[i]]){
+            list_score[[j]][[i]] =
+                list_score[[j]][[i]] / sqrt(weighting[j])
+        }
+    }
+
+    return(list_score)
+}
