@@ -112,7 +112,8 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
         list_component = list()
         index = 1
         for(j in 1 : K){
-            list_component[[j]] = linked_component[, index : (index + comp_num[j] - 1)]
+            ###list_component[[j]] = linked_component[, index : (index + comp_num[j] - 1)]
+            list_component[[j]] = linked_component[, index : (index + comp_num[j] - 1), drop = FALSE]###
             index = index + comp_num[j]
         }
 
