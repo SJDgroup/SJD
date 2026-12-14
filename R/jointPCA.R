@@ -13,7 +13,9 @@
 #' a nominal weight equal to the combined weights of the first three.
 #' The default is NULL, indicating no differential weighting.
 #' @param max_ite The maximum number of iterations for the jointPCA algorithms to run, default value is set to 100
-#' @param max_err The maximum error of loss between two iterations, or the program will terminate and return, default value is set to be 0.001
+#' @param max_err The absolute change in reconstruction loss between
+#' successive iterations below which the algorithm terminates.
+#' The default is 0.0001.
 #' @param proj_dataset The dataset(s) to be projected on. 
 #' @param proj_group A listed of boolean combinations indicating which groupings should be used for each projected dataset.The length of proj_group should match the length of proj_dataset, and the length of each concatenated boolean combination should match the length of the parameter group.
 #' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
@@ -91,8 +93,8 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
         }
     }
 
-    ## Initialize the loss
-    loss = 0
+    ### Initialize the loss
+    loss = numeric(0)
 
     ## Start the Alternative Projection
     for(t in 1 : max_ite){
@@ -125,16 +127,37 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
             }
         }
 
-        loss_current = sum((combine_data - linked_component %*% matrix_score)^2)
-        if(abs(loss[length(loss)] - loss_current) < max_err){
-            list_component = compNameAssign(list_component, group_name)
-            list_component = geneNameAssign(list_component, gene_name)
-            list_score = scoreNameAssign(list_score, dataset_name, group_name)
-            list_score = sampleNameAssign(list_score, sample_name)
+#        loss_current = sum((combine_data - linked_component %*% matrix_score)^2)
+#        if(abs(loss[length(loss)] - loss_current) < max_err){
+#            list_component = compNameAssign(list_component, group_name)
+#            list_component = geneNameAssign(list_component, gene_name)
+#            list_score = scoreNameAssign(list_score, dataset_name, group_name)
+#            list_score = sampleNameAssign(list_score, sample_name)
+#
+#            return(list(linked_component_list = list_component, score_list = list_score))
+#        }
+#        loss = c(loss, loss_current)
 
-            return(list(linked_component_list = list_component, score_list = list_score))
-        }
+        ### Assemble updated score matrix
+        matrix_score = do.call(cbind, lapply(list_score, function(x){
+            do.call(rbind, x)
+        }))
+        
+        ### Calculate reconstruction loss after both updates
+        loss_current = sum((combine_data -
+                            linked_component %*% matrix_score)^2)
+        
+        ### Store the current loss
         loss = c(loss, loss_current)
+        
+        ### Check convergence
+        if(length(loss) > 1){
+            if(abs(loss[length(loss) - 1] -
+                   loss[length(loss)]) < max_err){
+                break
+            }
+        }
+###
     }
 
     ## Assign name for components
