@@ -24,7 +24,14 @@ twoStageiLCA.rank(
 
 \item{group}{A list of grouping of the datasets, indicating the relationship between datasets}
 
-\item{weighting}{Weighting of each dataset, initialized to be NULL}
+\item{weighting}{A numeric vector of positive, finite relative weights,
+with one weight per dataset in the order supplied in dataset.
+Rank estimation is performed independently of these weights.
+Following rank estimation, weights are applied to the initial
+PCA subspaces using their square roots, and the second stage
+of the decomposition is repeated with the estimated ranks fixed.
+ICA is subsequently performed on the resulting scores.
+The default is NULL, indicating no differential weighting.}
 
 \item{total_number}{Total number of components will be extracted, if default value is set to NA, then BEMA will be used.}
 

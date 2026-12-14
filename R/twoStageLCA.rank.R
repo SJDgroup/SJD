@@ -4,7 +4,13 @@
 #'
 #' @param dataset A list of dataset to be analyzed
 #' @param group A list of grouping of the datasets, indicating the relationship between datasets
-#' @param weighting Weighting of each dataset, initialized to be NULL
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset in the order supplied in dataset.
+#' Rank estimation is performed independently of these weights.
+#' Following rank estimation, weights are applied to the initial
+#' PCA subspaces using their square roots, and the second stage
+#' of the decomposition is repeated with the estimated ranks fixed.
+#' The default is NULL, indicating no differential weighting.
 #' @param threshold The threshold used to cutoff the eigenvalues
 #' @param backup A backup variable, which permits the overselection of the components by BEMA
 #' @param total_number Total number of components will be extracted, if default value is set to NA, then BEMA will be used.
