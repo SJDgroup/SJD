@@ -56,7 +56,7 @@ twoStageLCA_out = twoStageLCA(
 )
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -64,6 +64,8 @@ twoStageLCA_out = twoStageLCA(
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
+
+    gene_name = geneNameExtractor(dataset)###
 
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
 
