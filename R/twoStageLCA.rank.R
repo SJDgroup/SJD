@@ -192,6 +192,15 @@ if(!is.null(weighting)){
     list_score = sampleNameAssign(list_score, sample_name)
     list_score = filterNAValue(list_score, dataset, group)
 
+    ### Calculate PVE for each linked component
+    list_score = pveMultiple(
+        dataset,
+        group,
+        comp_num,
+        list_score,
+        list_component
+    )
+    
     ## Project score
     proj_list_score = list()
     if(!is.null(proj_dataset)){
