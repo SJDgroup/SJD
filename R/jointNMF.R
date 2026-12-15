@@ -48,7 +48,7 @@ jointNMF <- function(dataset, group, comp_num, weighting = NULL, max_ite = 1000,
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -58,6 +58,8 @@ jointNMF <- function(dataset, group, comp_num, weighting = NULL, max_ite = 1000,
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
+
+    gene_name = geneNameExtractor(dataset)###
 
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization, nonnegative_normalization = TRUE)
     dataset = balanceData(dataset)
