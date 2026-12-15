@@ -75,20 +75,37 @@ pveSep <- function(dataset, list_score, list_component){
 #'
 #'@export
 
-pveMultiple <- function(dataset, group, comp_num, list_score, list_component){
-    ## Compute total variance for each data set
-    total_variance = c()
-    for(i in 1 : length(dataset)){
-        total_variance = c(total_variance, sum(dataset[[i]] * dataset[[i]]))
-    }
+pveMultiple <- function(
+    dataset,
+    group,
+    comp_num,
+    list_score,
+    list_component
+){
 
-    ## Compute percentage of variance explained by each component for every score list
-    for(i in 1 : length(group)){
+    ## Compute total variance for each dataset
+    total_variance = vapply(
+        dataset,
+        function(x) sum(x^2),
+        numeric(1)
+    )
+
+    ## Compute PVE for each component in each grouping
+    for(i in seq_along(group)){
         for(j in group[[i]]){
-            for(k in 1 : ncol(list_component[[i]])){
-                u = list_component[[i]][, k] / sqrt(sum(list_component[[i]][, k] * list_component[[i]][, k]))
-                pve_temp = sum((t(u) %*% dataset[[j]]) * (t(u) %*% dataset[[j]]) ) / total_variance[j]
-                rownames(list_score[[j]][[i]])[k] = paste0(rownames(list_score[[j]][[i]])[k], ", PVE: ", formatC(pve_temp, digits = 6, format = "f"))
+            for(k in seq_len(ncol(list_component[[i]]))){
+
+                pve_temp = pveComponent(
+                    dataset = dataset[[j]],
+                    component = list_component[[i]][, k],
+                    total_variance = total_variance[j]
+                )
+
+                rownames(list_score[[j]][[i]])[k] = paste0(
+                    rownames(list_score[[j]][[i]])[k],
+                    ", PVE: ",
+                    formatC(pve_temp, digits = 6, format = "f")
+                )
             }
         }
     }
