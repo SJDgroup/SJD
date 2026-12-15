@@ -49,7 +49,7 @@ concatPCA <- function(dataset, group, comp_num, weighting = NULL, proj_dataset =
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -59,7 +59,9 @@ concatPCA <- function(dataset, group, comp_num, weighting = NULL, proj_dataset =
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
-
+    
+    gene_name = geneNameExtractor(dataset)###
+    
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
     dataset = balanceData(dataset)
     unweighted_dataset = dataset
