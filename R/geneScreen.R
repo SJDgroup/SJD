@@ -43,12 +43,26 @@ geneScreen <- function(dataset, screen_prob){
          call. = FALSE)
     }###
     
-    output_dataset = list()
+#    output_dataset = list()
+#
+#    for(i in 1 : N){
+#        ###output_dataset[[i]] = dataset[[i]][geneSelected, ]
+#        output_dataset[[i]] = dataset[[i]][geneSelected, , drop = FALSE]
+#    }
 
-    for(i in 1 : N){
-        ###output_dataset[[i]] = dataset[[i]][geneSelected, ]
-        output_dataset[[i]] = dataset[[i]][geneSelected, , drop = FALSE]
+#    return(output_dataset)
+
+output_dataset = list()###
+
+for(i in 1 : N){
+    output_dataset[[i]] = dataset[[i]][geneSelected, , drop = FALSE]
+
+    if(is.null(rownames(dataset[[i]]))){###
+        rownames(output_dataset[[i]]) = paste0("gene_No.", geneSelected)###
     }
+}###
 
-    return(output_dataset)
+return(output_dataset)
+
+    
 }
