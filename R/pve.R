@@ -88,3 +88,29 @@ pveMultiple <- function(dataset, group, comp_num, list_score, list_component){
 }
 
 
+
+
+## Compute directional PVE for a single component
+pveComponent <- function(dataset, component, total_variance){
+
+    if(!is.finite(total_variance) || total_variance <= 0){
+        return(NA_real_)
+    }
+
+    component_norm = sqrt(sum(component^2))
+
+    if(!is.finite(component_norm)){
+        return(NA_real_)
+    }
+
+    if(component_norm == 0){
+        return(0)
+    }
+
+    u = component / component_norm
+
+    pve_temp = sum((t(u) %*% dataset)^2) /
+        total_variance
+
+    return(pve_temp)
+}
