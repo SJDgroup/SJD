@@ -39,7 +39,7 @@ sepPCA_res = sepPCA(
 )
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
 
     dataset = frameToMatrix(dataset)
@@ -47,6 +47,8 @@ sepPCA_res = sepPCA(
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
+
+    gene_name = geneNameExtractor(dataset)###
 
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
     dataset = weightData(dataset, weighting)
