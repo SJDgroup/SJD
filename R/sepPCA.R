@@ -32,7 +32,7 @@ sepPCA <- function(dataset, comp_num, weighting = NULL, enable_normalization = T
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
 
     ## Prepare dataset
@@ -41,6 +41,8 @@ sepPCA <- function(dataset, comp_num, weighting = NULL, enable_normalization = T
         dataset = geneScreen(dataset, screen_prob)
     }
 
+    gene_name = geneNameExtractor(dataset)###
+    
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
     dataset = weightData(dataset, weighting)
 
