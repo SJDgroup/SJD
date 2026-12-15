@@ -19,25 +19,34 @@
 #' @export
 
 pveSep <- function(dataset, list_score, list_component){
-    ## Compute total variance for each data set
-    total_variance = c()
-    for(i in 1 : length(dataset)){
-        total_variance = c(total_variance, sum(dataset[[i]] * dataset[[i]]))
-    }
 
-    ## Computer percentage of variance explained by each component for every data set
-    for(i in 1 : length(list_component)){
-        for(j in 1 : ncol(list_component[[i]])){
-            u = list_component[[i]][, j] / sqrt(sum(list_component[[i]][, j] * list_component[[i]][, j]))
-            pve_temp = sum((t(u) %*% dataset[[i]]) * (t(u) %*% dataset[[i]]) ) / total_variance[i]
-            rownames(list_score[[i]])[j] = paste0(rownames(list_score[[i]])[j], ", PVE: ", formatC(pve_temp, digits = 6, format = "f"))
+    ## Compute total variance for each dataset
+    total_variance = vapply(
+        dataset,
+        function(x) sum(x^2),
+        numeric(1)
+    )
+
+    ## Compute PVE for each component
+    for(i in seq_along(list_component)){
+        for(j in seq_len(ncol(list_component[[i]]))){
+
+            pve_temp = pveComponent(
+                dataset = dataset[[i]],
+                component = list_component[[i]][, j],
+                total_variance = total_variance[i]
+            )
+
+            rownames(list_score[[i]])[j] = paste0(
+                rownames(list_score[[i]])[j],
+                ", PVE: ",
+                formatC(pve_temp, digits = 6, format = "f")
+            )
         }
     }
 
     return(list_score)
 }
-
-
 
 
 #' Percentage of Variance Explained for Multiple Data sets
