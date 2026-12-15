@@ -52,7 +52,7 @@ concatPCA_out = concatPCA(
 )
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -61,6 +61,8 @@ concatPCA_out = concatPCA(
         dataset = geneScreen(dataset, screen_prob)
     }
 
+    gene_name = geneNameExtractor(dataset)###
+    
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
     dataset = balanceData(dataset)
     dataset = weightData(dataset, weighting)
