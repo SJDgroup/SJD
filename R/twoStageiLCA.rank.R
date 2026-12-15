@@ -171,6 +171,44 @@ twoStageiLCA.rank <- function(
         list_score, dataset, group
     )
 
+
+### Prepare datasets for PVE calculation
+dataset_pve = frameToMatrix(dataset)
+
+if(!is.null(screen_prob)){
+    dataset_pve = geneScreen(
+        dataset_pve,
+        screen_prob
+    )
+}
+
+dataset_pve = normalizeData(
+    dataset_pve,
+    enable_normalization,
+    column_sum_normalization
+)
+
+## Obtain estimated grouping ranks
+comp_num = vapply(
+    pca_component_list,
+    function(x){
+        if(all(x == 0)){
+            return(0L)
+        }
+        ncol(x)
+    },
+    integer(1)
+)
+
+## Calculate PVE using final ICA loadings
+list_score = pveMultiple(
+    dataset_pve,
+    group,
+    comp_num,
+    list_score,
+    list_component
+)
+
     ## Project score
     proj_list_score = list()
 
