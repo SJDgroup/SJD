@@ -46,7 +46,7 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -54,6 +54,8 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
+
+    gene_name = geneNameExtractor(dataset)###
 
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
 
