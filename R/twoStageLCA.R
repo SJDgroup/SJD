@@ -47,7 +47,7 @@ twoStageLCA <- function(dataset, group, comp_num, weighting = NULL, backup = 0, 
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -55,6 +55,8 @@ twoStageLCA <- function(dataset, group, comp_num, weighting = NULL, backup = 0, 
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
+
+    gene_name = geneNameExtractor(dataset)###
 
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
 
