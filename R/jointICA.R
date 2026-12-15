@@ -91,30 +91,106 @@ jointPCA_res = jointPCA(
         }
     }
 
-    ## Applying joint ICA
-    for(i in 1 : K){
-        dat_temp = c()
-        n_sample_temp = c()
-        for(j in group[[i]]){
-            dat_temp = cbind(dat_temp, jointPCA_res$score_list[[j]][[i]] / sqrt(N_dataset[j]))
-            n_sample_temp = c(n_sample_temp, N_dataset[j])
+    ### Applying joint ICA
+ #   for(i in 1 : K){
+ #       dat_temp = c()
+ #       n_sample_temp = c()
+ #       for(j in group[[i]]){
+ #           dat_temp = cbind(dat_temp, jointPCA_res$score_list[[j]][[i]] / sqrt(N_dataset[j]))
+ #           n_sample_temp = c(n_sample_temp, N_dataset[j])
+ #       }
+ #       ica_temp = fastICA(t(dat_temp), comp_num[i])
+ #       list_component[[i]] = jointPCA_res$linked_component_list[[i]] %*% t(ica_temp$A)
+ #       for(j in 1 : length(group[[i]])){
+ #           list_score[[group[[i]][j]]][[i]] = t(ica_temp$S)[, ifelse(j == 1, 1, sum(n_sample_temp[1 : (j - 1)]) + 1) : sum(n_sample_temp[1 : j])]
+ #       }
+ #   }
+
+    ### Applying joint ICA
+
+    pca_component_list = jointPCA_res$linked_component_list
+    projection_component_list = vector("list", K)
+    ica_score = vector("list", K)
+
+    for(i in seq_len(K)){
+
+        group_members = group[[i]]
+
+        ## Extract original, unweighted PCA scores
+        group_pca_scores = lapply(group_members, function(j){
+            jointPCA_res$score_list[[j]][[i]]
+        })
+
+        ## Extract weights for this grouping
+        group_weighting = NULL
+
+        if(!is.null(weighting)){
+            group_weighting = weighting[group_members]
         }
-        ica_temp = fastICA(t(dat_temp), comp_num[i])
-        list_component[[i]] = jointPCA_res$linked_component_list[[i]] %*% t(ica_temp$A)
-        for(j in 1 : length(group[[i]])){
-            list_score[[group[[i]][j]]][[i]] = t(ica_temp$S)[, ifelse(j == 1, 1, sum(n_sample_temp[1 : (j - 1)]) + 1) : sum(n_sample_temp[1 : j])]
+
+        ## Estimate a common ICA transformation
+        ica_res = fitGroupICA(
+            pca_component = pca_component_list[[i]],
+            pca_scores = group_pca_scores,
+            weighting = group_weighting
+        )
+
+        ## Store ICA gene loadings and projection matrices
+        list_component[[i]] = ica_res$component
+        projection_component_list[[i]] = ica_res$projection
+
+        ## Retain the fitted ICA model
+        ica_score[i] = list(ica_res$ica_model)
+
+        ## Store ICA sample scores
+        for(j in seq_along(group_members)){
+
+            list_score[[group_members[j]]][[i]] =
+                ica_res$score[[j]]
         }
     }
 
-    ## Assign name for components
+    ### Assign name for components
+#    list_component = compNameAssign(list_component, group_name)
+#    list_component = geneNameAssign(list_component, gene_name)
+#    list_score = scoreNameAssign(list_score, dataset_name, group_name)
+#    list_score = sampleNameAssign(list_score, sample_name)
+#    list_score = filterNAValue(list_score, dataset, group)
+#    list_score = rebalanceData(list_score, group, dataset)
+#    list_score = pveMultiple(dataset, group, comp_num, list_score, list_component)
+    
+    ### Assign name for components
     list_component = compNameAssign(list_component, group_name)
     list_component = geneNameAssign(list_component, gene_name)
-    list_score = scoreNameAssign(list_score, dataset_name, group_name)
-    list_score = sampleNameAssign(list_score, sample_name)
-    list_score = filterNAValue(list_score, dataset, group)
-    list_score = rebalanceData(list_score, group, dataset)
-    list_score = pveMultiple(dataset, group, comp_num, list_score, list_component)
 
+    projection_component_list = compNameAssign(
+        projection_component_list, group_name
+    )
+
+    projection_component_list = geneNameAssign(
+        projection_component_list, gene_name
+    )
+
+    names(ica_score) = names(list_component)
+
+    list_score = scoreNameAssign(
+        list_score, dataset_name, group_name
+    )
+
+    list_score = sampleNameAssign(
+        list_score, sample_name
+    )
+
+    list_score = filterNAValue(
+        list_score, dataset, group
+    )
+
+    list_score = pveMultiple(
+        dataset, group, comp_num,
+        list_score, list_component
+    )
+    
+    
     ## Project score
     proj_list_score = list()
     if(!is.null(proj_dataset)){
@@ -123,13 +199,14 @@ jointPCA_res = jointPCA(
 
         proj_dataset = frameToMatrix(proj_dataset)
         proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
-        proj_dataset = balanceData(proj_dataset)
+        ###proj_dataset = balanceData(proj_dataset)
 
         for(i in 1 : length(proj_dataset)){
             proj_list_score[[i]] = list()
             for(j in 1 : length(proj_group[[i]])){
                 if(proj_group[[i]][j]){
-                    proj_list_score[[i]][[j]] =  t(list_component[[j]]) %*% proj_dataset[[i]]
+                    ###proj_list_score[[i]][[j]] =  t(list_component[[j]]) %*% proj_dataset[[i]]
+                    proj_list_score[[i]][[j]] = t(projection_component_list[[j]]) %*% proj_dataset[[i]]###
                 }else{
                     proj_list_score[[i]][[j]] = NA
                 }
@@ -142,5 +219,6 @@ jointPCA_res = jointPCA(
     }
 
 
-    return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score))
+    ###return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score))
+    return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score, pca_component_list = pca_component_list, projection_component_list = projection_component_list, ica_score = ica_score))###
 }
