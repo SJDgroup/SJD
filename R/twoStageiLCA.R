@@ -206,7 +206,7 @@ twoStageLCA_out = twoStageLCA(
         list_score, list_component
     )
     
-    ## Project score
+    ### Project score
 #    proj_list_score = list()
 #    if(!is.null(proj_dataset)){
 #        proj_sample_name = sampleNameExtractor(proj_dataset)
@@ -309,5 +309,15 @@ twoStageLCA_out = twoStageLCA(
         }
     }
 
-    return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score, ica_score = ica_score))
+    ###return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score, ica_score = ica_score))
+
+    return(list(
+        linked_component_list = list_component,
+        score_list = list_score,
+        proj_score_list = proj_list_score,
+        pca_component_list = pca_component_list,
+        projection_component_list = projection_component_list,
+        ica_score = ica_score
+    ))
+
 }
