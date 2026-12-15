@@ -221,9 +221,9 @@ twoStageLCA_out = twoStageLCA(
 #            }
 #        }
 
-        proj_list_score = scoreNameAssignProj(proj_list_score, group_name)
-        proj_list_score = sampleNameAssignProj(proj_list_score, proj_sample_name)
-    }
+ #       proj_list_score = scoreNameAssignProj(proj_list_score, group_name)
+ #       proj_list_score = sampleNameAssignProj(proj_list_score, proj_sample_name)
+ #   }
 
     ### Project score
     proj_list_score = list()
