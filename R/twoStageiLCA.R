@@ -50,10 +50,12 @@ twoStageiLCA <- function(dataset, group, comp_num, weighting = NULL, backup = 0,
 #    twoStageLCA_out = twoStageLCA(dataset, group, comp_num, weighting, backup)
 twoStageLCA_out = twoStageLCA(
     dataset, group, comp_num, weighting, backup,
+    plotting = plotting,###
     enable_normalization = enable_normalization,
     column_sum_normalization = column_sum_normalization,
     screen_prob = screen_prob
 )
+
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
     ###gene_name = geneNameExtractor(dataset)
@@ -92,62 +94,220 @@ twoStageLCA_out = twoStageLCA(
 
 
     ## Conduct ICA on the extracted Scores
-    ica_score = list()
-    for(i in 1 : K){
-        list_component[[i]] = twoStageLCA_out$linked_component_list[[i]]
-        score_concat  = c()
-        for(j in 1 : N){
-          if(j %in% group[[i]] & nrow(list_score[[j]][[i]]) >= 2){
-            score_concat = cbind(score_concat, twoStageLCA_out$score_list[[j]][[i]])
+ #   ica_score = list()
+ #   for(i in 1 : K){
+ #       list_component[[i]] = twoStageLCA_out$linked_component_list[[i]]
+ #       score_concat  = c()
+ #       for(j in 1 : N){
+ #         if(j %in% group[[i]] & nrow(list_score[[j]][[i]]) >= 2){
+ #           score_concat = cbind(score_concat, twoStageLCA_out$score_list[[j]][[i]])
             # print(dim(twoStageLCA_out$score_list[[j]][[i]]))
             # ica_temp = fastICA(t(twoStageLCA_out$score_list[[j]][[i]]), n.comp = nrow(twoStageLCA_out$score_list[[j]][[i]]))
             # list_score[[j]][[i]] = t(ica_temp$S)
-          }
-        }
+ #         }
+ #       }
         # SCORES ENTER ICA?? WHY DO WE WANT TO DECOMPOSE THE SCORES from LCA?
         # The fundamental goal of ICA is to uncover hidden source signals that are mixed in the observed data.
-        ica_temp = fastICA(t(score_concat), n.comp = nrow(score_concat))
-        ica_score[[i]] = ica_temp
-        start_index = 0
+#        ica_temp = fastICA(t(score_concat), n.comp = nrow(score_concat))
+#        ica_score[[i]] = ica_temp
+#        start_index = 0
 
-        for(j in 1 : N){
-            if(j %in% group[[i]] & nrow(list_score[[j]][[i]]) >= 2){
+#        for(j in 1 : N){
+#            if(j %in% group[[i]] & nrow(list_score[[j]][[i]]) >= 2){#
+#
+#              # NEW SCORES (SAMPLE SCORES) ARE ESTIMATED SOURCE MATRICES X = AS
+#              list_score[[j]][[i]] = t(ica_temp$S[(start_index + 1) : (start_index + N_dataset[j]), ]) #slice ica result
+#              start_index = start_index + N_dataset[j]
+#            }
+#        }
+#    }
 
-              # NEW SCORES (SAMPLE SCORES) ARE ESTIMATED SOURCE MATRICES X = AS
-              list_score[[j]][[i]] = t(ica_temp$S[(start_index + 1) : (start_index + N_dataset[j]), ]) #slice ica result
-              start_index = start_index + N_dataset[j]
-            }
+
+    ### Conduct ICA on the extracted scores
+    pca_component_list = twoStageLCA_out$linked_component_list
+    projection_component_list = vector("list", K)
+    ica_score = vector("list", K)
+
+    for(i in seq_len(K)){
+
+        group_members = group[[i]]
+
+        ## Extract original PCA scores
+        group_pca_scores = lapply(group_members, function(j){
+            twoStageLCA_out$score_list[[j]][[i]]
+        })
+
+        ## Extract weights for this grouping
+        group_weighting = NULL
+
+        if(!is.null(weighting)){
+            group_weighting = weighting[group_members]
+        }
+
+        ## Estimate a common ICA transformation
+        ica_res = fitGroupICA(
+            pca_component = pca_component_list[[i]],
+            pca_scores = group_pca_scores,
+            weighting = group_weighting
+        )
+
+        ## Store ICA loadings and projection matrices
+        list_component[[i]] = ica_res$component
+        projection_component_list[[i]] = ica_res$projection
+
+        ## Retain fitted ICA model
+        ica_score[i] = list(ica_res$ica_model)
+
+        ## Store ICA sample scores
+        for(j in seq_along(group_members)){
+
+            list_score[[group_members[j]]][[i]] =
+                ica_res$score[[j]]
         }
     }
 
 
     ## Assign name for components
+#    list_component = compNameAssign(list_component, group_name)
+#    list_component = geneNameAssign(list_component, gene_name)
+#    list_score = scoreNameAssign(list_score, dataset_name, group_name)
+#    list_score = sampleNameAssign(list_score, sample_name)
+#    list_score = filterNAValue(list_score, dataset, group)
+#    list_score = pveMultiple(dataset, group, comp_num, list_score, list_component)
+
+    ### Assign name for components
     list_component = compNameAssign(list_component, group_name)
     list_component = geneNameAssign(list_component, gene_name)
-    list_score = scoreNameAssign(list_score, dataset_name, group_name)
-    list_score = sampleNameAssign(list_score, sample_name)
-    list_score = filterNAValue(list_score, dataset, group)
-    list_score = pveMultiple(dataset, group, comp_num, list_score, list_component)
 
+    projection_component_list = compNameAssign(
+        projection_component_list, group_name
+    )
+
+    projection_component_list = geneNameAssign(
+        projection_component_list, gene_name
+    )
+
+    names(ica_score) = names(list_component)
+
+    list_score = scoreNameAssign(
+        list_score, dataset_name, group_name
+    )
+
+    list_score = sampleNameAssign(
+        list_score, sample_name
+    )
+
+    list_score = filterNAValue(
+        list_score, dataset, group
+    )
+
+    list_score = pveMultiple(
+        dataset, group, comp_num,
+        list_score, list_component
+    )
+    
     ## Project score
-    proj_list_score = list()
-    if(!is.null(proj_dataset)){
-        proj_sample_name = sampleNameExtractor(proj_dataset)
-        group_name = names(list_component)
-        proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
+#    proj_list_score = list()
+#    if(!is.null(proj_dataset)){
+#        proj_sample_name = sampleNameExtractor(proj_dataset)
+#        group_name = names(list_component)
+#        proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
 
-        for(j in 1 : length(proj_group)){
-            if(proj_group[[j]]){
-                proj_list_score[[j]] = t(t((t(list_component[[j]]) %*% proj_dataset)) %*% ica_score[[j]]$K %*% ica_score[[j]]$W)
-            }else{
-                proj_list_score[[j]] = NA
-            }
-        }
+#        for(j in 1 : length(proj_group)){
+#            if(proj_group[[j]]){
+#                proj_list_score[[j]] = t(t((t(list_component[[j]]) %*% proj_dataset)) %*% ica_score[[j]]$K %*% ica_score[[j]]$W)
+#            }else{
+#                proj_list_score[[j]] = NA
+#            }
+#        }
 
         proj_list_score = scoreNameAssignProj(proj_list_score, group_name)
         proj_list_score = sampleNameAssignProj(proj_list_score, proj_sample_name)
     }
 
+    ### Project score
+    proj_list_score = list()
+
+    if(!is.null(proj_dataset)){
+
+        ## Support the original single-matrix interface
+        single_projection =
+            is.matrix(proj_dataset) ||
+            is.data.frame(proj_dataset)
+
+        if(single_projection){
+
+            proj_dataset = list(proj_dataset)
+
+            if(is.logical(proj_group)){
+                proj_group = list(proj_group)
+            }
+        }
+
+        ## Validate projection groupings
+        if(!is.list(proj_dataset) ||
+           !is.list(proj_group) ||
+           length(proj_dataset) != length(proj_group)){
+
+            stop(
+                "proj_dataset and proj_group must have matching lengths.",
+                call. = FALSE
+            )
+        }
+
+        for(i in seq_along(proj_group)){
+
+            if(!is.logical(proj_group[[i]]) ||
+               length(proj_group[[i]]) != K ||
+               anyNA(proj_group[[i]])){
+
+                stop(
+                    "Each projection grouping must contain one logical value per grouping.",
+                    call. = FALSE
+                )
+            }
+        }
+
+        proj_sample_name = sampleNameExtractor(proj_dataset)
+
+        proj_dataset = frameToMatrix(proj_dataset)
+
+        proj_dataset = normalizeData(
+            proj_dataset,
+            enable_normalization,
+            column_sum_normalization
+        )
+
+        for(i in seq_along(proj_dataset)){
+
+            proj_list_score[[i]] = list()
+
+            for(j in seq_len(K)){
+
+                if(proj_group[[i]][j]){
+
+                    proj_list_score[[i]][[j]] =
+                        t(projection_component_list[[j]]) %*%
+                        proj_dataset[[i]]
+
+                    rownames(proj_list_score[[i]][[j]]) =
+                        colnames(projection_component_list[[j]])
+
+                    colnames(proj_list_score[[i]][[j]]) =
+                        proj_sample_name[[i]]
+
+                }else{
+
+                    proj_list_score[[i]][[j]] = NA
+                }
+            }
+        }
+
+        ## Preserve the original single-matrix output structure
+        if(single_projection){
+            proj_list_score = proj_list_score[[1]]
+        }
+    }
 
     return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score, ica_score = ica_score))
 }
