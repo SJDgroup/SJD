@@ -203,28 +203,55 @@ if(!is.null(weighting)){
     
     ## Project score
     proj_list_score = list()
+
     if(!is.null(proj_dataset)){
+
         proj_sample_name = sampleNameExtractor(proj_dataset)
         proj_dataset_name = datasetNameExtractor(proj_dataset)
 
         proj_dataset = frameToMatrix(proj_dataset)
-        proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
-        proj_dataset = balanceData(proj_dataset)
 
-        for(i in 1 : length(proj_dataset)){
+        for(i in seq_along(proj_dataset)){
+
+            ## Align genes before normalization
+            aligned = alignProjectionGenes(
+                proj_dataset[[i]],
+                list_component
+            )
+
+            proj_data_temp = normalizeData(
+                list(aligned$dataset),
+                enable_normalization,
+                column_sum_normalization
+            )[[1]]
+
+            proj_component_temp = aligned$component
+
             proj_list_score[[i]] = list()
-            for(j in 1 : length(proj_group[[i]])){
+
+            for(j in seq_along(proj_group[[i]])){
+
                 if(proj_group[[i]][j]){
-                    proj_list_score[[i]][[j]] =  t(list_component[[j]]) %*% proj_dataset[[i]]
+
+                    proj_list_score[[i]][[j]] =
+                        crossprod(
+                            proj_component_temp[[j]],
+                            proj_data_temp
+                        )
+
                 }else{
                     proj_list_score[[i]][[j]] = NA
                 }
             }
         }
 
+        proj_list_score = scoreNameAssign(
+            proj_list_score, proj_dataset_name, group_name
+        )
 
-        proj_list_score = scoreNameAssign(proj_list_score, proj_dataset_name, group_name)
-        proj_list_score = sampleNameAssign(proj_list_score, proj_sample_name)
+        proj_list_score = sampleNameAssign(
+            proj_list_score, proj_sample_name
+        )
     }
 
 
