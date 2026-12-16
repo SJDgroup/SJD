@@ -272,13 +272,21 @@ twoStageLCA_out = twoStageLCA(
 
         proj_dataset = frameToMatrix(proj_dataset)
 
-        proj_dataset = normalizeData(
-            proj_dataset,
-            enable_normalization,
-            column_sum_normalization
-        )
-
         for(i in seq_along(proj_dataset)){
+
+            ## Align genes before normalization
+            aligned = alignProjectionGenes(
+                proj_dataset[[i]],
+                projection_component_list
+            )
+
+            proj_data_temp = normalizeData(
+                list(aligned$dataset),
+                enable_normalization,
+                column_sum_normalization
+            )[[1]]
+
+            proj_component_temp = aligned$component
 
             proj_list_score[[i]] = list()
 
@@ -287,11 +295,13 @@ twoStageLCA_out = twoStageLCA(
                 if(proj_group[[i]][j]){
 
                     proj_list_score[[i]][[j]] =
-                        t(projection_component_list[[j]]) %*%
-                        proj_dataset[[i]]
+                        crossprod(
+                            proj_component_temp[[j]],
+                            proj_data_temp
+                        )
 
                     rownames(proj_list_score[[i]][[j]]) =
-                        colnames(projection_component_list[[j]])
+                        colnames(proj_component_temp[[j]])
 
                     colnames(proj_list_score[[i]][[j]]) =
                         proj_sample_name[[i]]
