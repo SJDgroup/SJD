@@ -192,7 +192,7 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
             ## Align genes before normalization
             aligned = alignProjectionGenes(
                 proj_dataset[[i]],
-                projection_component_list
+                list_component
             )
 
             proj_data_temp = normalizeData(
