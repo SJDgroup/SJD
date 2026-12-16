@@ -8,7 +8,7 @@ Authors@R: c(
     person("Guangyan", "Li", role = "aut"),
     person("Jinrui", "Liu", role = "aut"),
     person("Shreyash", "Sonthalia", role = "aut"),
-    person("Alessio", "Pignatelli", role = "aut")
+    person("Alessio", "Pignatelli", role = "aut"),
     person("Carlo", "Colantuoni", role = "aut")
     )
 Imports: RSpectra,
