@@ -84,12 +84,14 @@ sjdWrapProjection <- function(data.list.template, data.list.projection,
 
         genes.tbl$ORIGid = genes.tbl[, "genes"]
 
+        suffix = if(species.1 == species.template) "" else paste0(".", species.template)
+
         if(geneType.template == "symbol") {
-            genes.tbl[, "genes"] = genes.tbl[, 5]
+            genes.tbl[, "genes"] = genes.tbl[, paste0("external_gene_name", suffix)]
         } # geneType.out
 
         if(geneType.template == "ensembl"){
-            genes.tbl[, "genes"] = genes.tbl[, 6]
+            genes.tbl[, "genes"] = genes.tbl[, paste0("ensembl_gene_id", suffix)]
         } # geneType.out
 
         indxNoDup = !duplicated(genes.tbl[, "genes"]) & !is.na(genes.tbl[, "genes"]) & genes.tbl[, "genes"] != ""
