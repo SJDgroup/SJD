@@ -1,6 +1,5 @@
-fitGroupICA <- function(pca_component,
-                        pca_scores,
-                        weighting = NULL){
+fitGroupICA <- function(pca_component, pca_scores, weighting = NULL,
+                        balance = TRUE){
 
     r = ncol(pca_component)
     N = length(pca_scores)
@@ -27,11 +26,13 @@ fitGroupICA <- function(pca_component,
         ))
     }
 
-    ## Balance and weight scores for ICA estimation
+    ### Balance and weight scores for ICA estimation
     balanced_scores = lapply(seq_len(N), function(i){
-
-        pca_scores[[i]] *
-            sqrt(weighting[i] / ncol(pca_scores[[i]]))
+        if(balance){
+            pca_scores[[i]] * sqrt(weighting[i] / ncol(pca_scores[[i]]))
+        }else{
+            pca_scores[[i]] * sqrt(weighting[i])
+        }
     })
 
     pooled_scores = do.call(cbind, balanced_scores)
