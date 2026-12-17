@@ -106,23 +106,40 @@ for(i in seq_len(N)){###
         data_comp_num[i] = total_number[i] + backup
     }
 
-    ## Validate initial subspace rank
-    if(!is.finite(data_comp_num[i]) ||
-       data_comp_num[i] < 1 ||
-       data_comp_num[i] != floor(data_comp_num[i]) ||
-       data_comp_num[i] > ncol(svd_temp$u)){
+### Validate initial subspace rank
+if(!is.finite(data_comp_num[i]) ||
+   data_comp_num[i] < 1 ||
+   data_comp_num[i] != floor(data_comp_num[i])){
 
-        stop(
-            paste0(
-                "Invalid initial subspace rank for dataset ",
-                i,
-                ". Rank must be an integer between 1 and ",
-                ncol(svd_temp$u),
-                "."
-            ),
-            call. = FALSE
-        )
-    }
+    stop(
+        paste0(
+            "Invalid initial subspace rank for dataset ",
+            i,
+            ". Rank must be a positive finite integer."
+        ),
+        call. = FALSE
+    )
+}
+
+## Cap initial rank at available SVD dimensions
+if(data_comp_num[i] > ncol(svd_temp$u)){
+
+    warning(
+        paste0(
+            "Requested initial subspace rank of ",
+            data_comp_num[i],
+            " for dataset ",
+            i,
+            " exceeds the available SVD dimensions. ",
+            "Reducing initial rank to ",
+            ncol(svd_temp$u),
+            "."
+        ),
+        call. = FALSE
+    )
+
+    data_comp_num[i] = ncol(svd_temp$u)
+}###
 
     ## Preserve matrix dimensions, including rank one
     data_comp_total[[i]] = svd_temp$u[
