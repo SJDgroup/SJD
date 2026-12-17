@@ -73,16 +73,62 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
     ## compute the total number of component each dataset has
     data_comp_num = rep(0, N)
 
-    ## Using BEMA to extract the number of components
-    for(i in 1 : N){
-        svd_temp = svd(dataset[[i]])
-        if(is.null(total_number)){
-            data_comp_num[i] = BEMA(svd_temp$d^2 / ncol(dataset[[i]]), p = nrow(dataset[[i]]), n = ncol(dataset[[i]])) + backup
-        }else{
-            data_comp_num[i] = total_number[i] + backup
+for(i in seq_len(N)){###
+
+    svd_temp = svd(dataset[[i]])
+
+    if(is.null(total_number)){
+
+        data_comp_num[i] = BEMA(
+            svd_temp$d^2 / ncol(dataset[[i]]),
+            p = nrow(dataset[[i]]),
+            n = ncol(dataset[[i]])
+        ) + backup
+
+        ## Retain at least one initial component
+        if(isTRUE(data_comp_num[i] == 0)){
+
+            warning(
+                paste0(
+                    "BEMA estimated zero signal components for dataset ",
+                    i,
+                    ". Retaining the first principal component ",
+                    "as the initial subspace."
+                ),
+                call. = FALSE
+            )
+
+            data_comp_num[i] = 1
         }
-        data_comp_total[[i]] = svd_temp$u[, 1 : data_comp_num[i]]
+
+    }else{
+
+        data_comp_num[i] = total_number[i] + backup
     }
+
+    ## Validate initial subspace rank
+    if(!is.finite(data_comp_num[i]) ||
+       data_comp_num[i] < 1 ||
+       data_comp_num[i] != floor(data_comp_num[i]) ||
+       data_comp_num[i] > ncol(svd_temp$u)){
+
+        stop(
+            paste0(
+                "Invalid initial subspace rank for dataset ",
+                i,
+                ". Rank must be an integer between 1 and ",
+                ncol(svd_temp$u),
+                "."
+            ),
+            call. = FALSE
+        )
+    }
+
+    ## Preserve matrix dimensions, including rank one
+    data_comp_total[[i]] = svd_temp$u[
+        , seq_len(data_comp_num[i]), drop = FALSE
+    ]
+}###
 
     ### Preserve initial subspaces for weighted decomposition
     if(!is.null(weighting)){
