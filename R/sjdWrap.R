@@ -75,7 +75,7 @@ sjdWrap <- function(data.list, species.vector, geneType.vector, geneType.out="sy
         genes.tbl$ORIGid = genes.tbl[, "genes"]
 
         ## columns are named "<attribute>.<species>" when species differ, plain otherwise
-        suffix = if(species.1 == species.out) "" else paste0(".", species.out)
+        suffix = if(species.1 == species.out) "" else paste0(".1.", species.out)
 
         if(geneType.out == "symbol") {
             genes.tbl[, "genes"] = genes.tbl[, paste0("external_gene_name", suffix)]

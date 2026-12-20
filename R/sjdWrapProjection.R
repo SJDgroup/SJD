@@ -84,7 +84,7 @@ sjdWrapProjection <- function(data.list.template, data.list.projection,
 
         genes.tbl$ORIGid = genes.tbl[, "genes"]
 
-        suffix = if(species.1 == species.template) "" else paste0(".", species.template)
+        suffix = if(species.1 == species.template) "" else paste0(".1.", species.template)
 
         if(geneType.template == "symbol") {
             genes.tbl[, "genes"] = genes.tbl[, paste0("external_gene_name", suffix)]
