@@ -7,33 +7,30 @@
 sepPCA(
   dataset,
   comp_num,
-  weighting = NULL,
   enable_normalization = TRUE,
   column_sum_normalization = FALSE,
   screen_prob = NULL
 )
 }
 \arguments{
-\item{dataset}{A dataframe/matrix to be decomposed}
+\item{dataset}{A list of matrices or data frames to be decomposed independently.}
 
-\item{comp_num}{Number of PCs to be extracted}
+\item{comp_num}{An integer vector specifying the number of components
+to extract from each dataset.}
 
-\item{weighting}{A numeric vector of positive, finite relative weights,
-with one weight per dataset in the order supplied in dataset.
-Weights are applied internally using their square roots so that the
-specified weights correspond to relative coefficients in squared-norm
-objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
-a nominal weight equal to the combined weights of the first three.
-The default is NULL, indicating no differential weighting.}
+\item{enable_normalization}{If TRUE (default), apply normalization
+as described in normalizeData(). If FALSE, apply row centering only.}
 
-\item{enable_normalization}{An argument to decide whether to use normalizaiton or not,  default is TRUE}
+\item{column_sum_normalization}{If TRUE, use column-sum normalization
+when enable_normalization is TRUE. The default is FALSE.}
 
-\item{column_sum_normalization}{An argument to decide whether to use column sum normalization or not, default it FALSE}
-
-\item{screen_prob}{A vector of probabilies for genes to be chosen}
+\item{screen_prob}{A vector of gene-screening quantile thresholds,
+one per dataset. Only genes retained in all datasets are used.
+The default is NULL (no screening).}
 }
 \value{
-A list of scores and component
+A list containing linked_component_list (gene loadings)
+and score_list (sample scores), with one matrix per dataset.
 }
 \description{
 Apply PCA (Principal Component Analysis) to a single data set

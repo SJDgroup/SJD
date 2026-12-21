@@ -1,9 +1,9 @@
 #' Two-staged LCA and automatic rank selection
 #'
-#' Two-staged decomposition of several matrices with LCA, the rank selection procedure is automatic based on BEMA
+#' Two-stage linked component analysis with initial PCA ranks estimated by BEMA or specified by the user, followed by group-specific rank selection.
 #'
-#' @param dataset A list of dataset to be analyzed
-#' @param group A list of grouping of the datasets, indicating the relationship between datasets
+#' @param dataset A list of matrices or data frames with common rows in the same order.
+#' @param group A list of integer vectors specifying the datasets in each grouping.
 #' @param weighting A numeric vector of positive, finite relative weights,
 #' with one weight per dataset in the order supplied in dataset.
 #' Rank estimation is performed independently of these weights.
@@ -11,19 +11,38 @@
 #' PCA subspaces using their square roots, and the second stage
 #' of the decomposition is repeated with the estimated ranks fixed.
 #' The default is NULL, indicating no differential weighting.
-#' @param threshold The threshold used to cutoff the eigenvalues
-#' @param backup A backup variable, which permits the overselection of the components by BEMA
-#' @param total_number Total number of components will be extracted, if default value is set to NA, then BEMA will be used.
-#' @param plotting A boolean value to determine whether to plot the scree plot or not, default to be False
-#' @param proj_dataset The dataset(s) to be projected on. 
-#' @param proj_group A listed of boolean combinations indicating which groupings should be used for each projected dataset.The length of proj_group should match the length of proj_dataset, and the length of each concatenated boolean combination should match the length of the parameter group.
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it FALSE
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param threshold A numeric vector of squared singular-value thresholds,
+#' one per grouping, used to select ranks in the second stage.
+#' @param backup A nonnegative integer specifying additional initial PCA dimensions.
+#' The default is zero.
+#' @param total_number An integer vector specifying initial PCA ranks for each dataset.
+#' If NULL (default), these ranks are estimated using BEMA.
+#' @param plotting If TRUE, display scree plots. The default is FALSE.
+#' @param proj_dataset An optional list of matrices or data frames to project.
+#' Use meaningful, unique gene row names to match genes.
+#' @param proj_group A list of logical vectors, one per projection dataset,
+#' with one logical value per grouping.
+#' @param enable_normalization If TRUE (default), apply normalization.
+#' If FALSE, apply row centering only.
+#' @param column_sum_normalization If TRUE, apply column-sum normalization
+#' when enable_normalization is TRUE. The default is FALSE.
+#' @param screen_prob A vector of gene-screening quantile thresholds,
+#' one per dataset. Only genes retained in all datasets are used.
+#' The default is NULL (no screening).
 #'
 #' @importFrom RSpectra svds
 #'
-#' @return A list contains the component and the score of each dataset on every component after seqPCA algorithm
+#' @return A list containing linked_component_list (gene loadings),
+#' score_list (fitted sample scores), and proj_score_list (projected scores).
+#'
+#' @details Projection aligns shared genes before normalization.
+#' Use the same normalization settings for decomposition and projection.
+#' Scores represent relative sample embeddings within each dataset and
+#' are not necessarily calibrated to a common scale across datasets.
+#' If BEMA estimates zero initial dimensions and backup is zero,
+#' the first principal component is retained with a warning.
+#' Initial ranks exceeding the available SVD dimensions are capped
+#' with a warning. Individual groupings may still have rank zero.
 #'
 #' @keywords two-staged, rank, LCA
 #'

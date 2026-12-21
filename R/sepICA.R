@@ -2,22 +2,24 @@
 #'
 #' Apply ICA (Independent Component Analysis) to a single data set
 #'
-#' @param dataset A dataframe/matrix to be decomposed
-#' @param comp_num Number of ICs to be extracted
-#' @param weighting A numeric vector of positive, finite relative weights,
-#' with one weight per dataset in the order supplied in dataset.
-#' Weights are applied internally using their square roots so that the
-#' specified weights correspond to relative coefficients in squared-norm
-#' objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
-#' a nominal weight equal to the combined weights of the first three.
-#' The default is NULL, indicating no differential weighting.
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it FALSE
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param dataset A list of matrices or data frames to be decomposed independently.
+#' @param comp_num An integer vector specifying the number of components
+#' to extract from each dataset.
+#' @param enable_normalization If TRUE (default), apply normalization
+#' as described in normalizeData(). If FALSE, apply row centering only.
+#' @param column_sum_normalization If TRUE, use column-sum normalization
+#' when enable_normalization is TRUE. The default is FALSE.
+#' @param screen_prob A vector of gene-screening quantile thresholds,
+#' one per dataset. Only genes retained in all datasets are used.
+#' The default is NULL (no screening).
 #'
 #' @importFrom fastICA fastICA
 #'
-#' @return A list of scores and component
+#' @return A list containing linked_component_list (ICA gene loadings),
+#' score_list (ICA sample scores), pca_component_list (initial PCA loadings),
+#' projection_component_list (ICA projection matrices), and ica_score
+#' (fitted ICA models). For rank-one decompositions, the ICA model is NULL
+#' and the PCA loadings and scores are retained.
 #'
 #' @keywords separate analysis, ICA
 #'

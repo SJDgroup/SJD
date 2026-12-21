@@ -9,10 +9,13 @@ geneScreen(dataset, screen_prob)
 \arguments{
 \item{dataset}{A list of dataset to be analyzed}
 
-\item{screen_prob}{A vector of probabilies for genes to be chosen}
+\item{screen_prob}{A vector of gene standard-deviation quantile thresholds,
+one per dataset. Genes exceeding the corresponding threshold in every
+dataset are retained.}
 }
 \value{
-A list contains the component and the score of each dataset on every component after jointPCA algorithm
+A list of matrices restricted to the retained genes,
+preserving their gene identifiers and matrix dimensions.
 }
 \description{
 Screen genes based on their standard deviation

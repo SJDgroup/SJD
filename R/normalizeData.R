@@ -1,11 +1,18 @@
 #' Data Normalization
 #'
-#' Normalize data to have mean zero and std 1
+#' Preprocess data for PCA-, ICA- or NMF-based decomposition.
 #'
-#' @param dataset The input list of data sets matrix
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it TRUE
-#' @param nonnegative_normalization An argument to decide wehther it is nonnegative matrix factorization based or not, default is FALSE. If TRUE, each column is divided by its sum relative to the smallest column sum (data stay nonnegative); if TRUE and enable_normalization is FALSE, the data are returned unchanged.
+#' @param dataset A numeric matrix or a list of numeric matrices.
+#' @param enable_normalization If TRUE (default), apply the selected
+#' normalization procedure. If FALSE, PCA/ICA data are row-centered only
+#' and NMF data are returned unchanged.
+#' @param column_sum_normalization For PCA/ICA with normalization enabled,
+#' if TRUE (default), rescale columns to a common sum and then center rows.
+#' If FALSE, center rows and then center and scale columns to unit standard
+#' deviation. This argument is not used in nonnegative normalization.
+#' @param nonnegative_normalization If TRUE, use column-sum normalization
+#' without centering when normalization is enabled. The default is FALSE.
+#' @return The preprocessed matrix or list of matrices.
 #' @keywords normalize
 #'
 #' @examples

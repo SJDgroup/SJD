@@ -3,9 +3,12 @@
 #' Screen genes based on their standard deviation
 #'
 #' @param dataset A list of dataset to be analyzed
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param screen_prob A vector of gene standard-deviation quantile thresholds,
+#' one per dataset. Genes exceeding the corresponding threshold in every
+#' dataset are retained.
 #'
-#' @return A list contains the component and the score of each dataset on every component after jointPCA algorithm
+#' @return A list of matrices restricted to the retained genes,
+#' preserving their gene identifiers and matrix dimensions.
 #'
 #' @keywords screen, gene
 #'

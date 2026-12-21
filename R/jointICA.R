@@ -2,9 +2,9 @@
 #'
 #' Joint decomposition of several linked matrices with Independent Component Analysis (ICA)
 #'
-#' @param dataset A list of dataset to be analyzed
-#' @param group A list of grouping of the datasets, indicating the relationship between datasets
-#' @param comp_num A vector indicates the dimension of each compoent
+#' @param dataset A list of matrices or data frames with common rows in the same order.
+#' @param group A list of integer vectors specifying the datasets in each grouping.
+#' @param comp_num An integer vector specifying the number of components per grouping.
 #' @param weighting A numeric vector of positive, finite relative weights,
 #' with one weight per dataset in the order supplied in dataset.
 #' Weights are applied internally using their square roots so that the
@@ -13,16 +13,33 @@
 #' a nominal weight equal to the combined weights of the first three.
 #' The default is NULL, indicating no differential weighting.
 #' @param max_ite The maximum number of iterations for the jointPCA algorithms to run, default value is set to 100
-#' @param max_err The maximum error of loss between two iterations, or the program will terminate and return, default value is set to be 0.0001
-#' @param proj_dataset The dataset(s) to be projected on. 
-#' @param proj_group A listed of boolean combinations indicating which groupings should be used for each projected dataset.The length of proj_group should match the length of proj_dataset, and the length of each concatenated boolean combination should match the length of the parameter group.
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it FALSE
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param max_err The absolute change in reconstruction loss between
+#' successive PCA optimization iterations below which fitting stops.
+#' The default is 0.0001.
+#' @param proj_dataset An optional list of matrices or data frames to project.
+#' Use meaningful, unique gene row names to match genes.
+#' @param proj_group A list of logical vectors, one per projection dataset,
+#' with one logical value per grouping.
+#' @param enable_normalization If TRUE (default), apply normalization.
+#' If FALSE, apply row centering only.
+#' @param column_sum_normalization If TRUE, apply column-sum normalization
+#' when enable_normalization is TRUE. The default is FALSE.
+#' @param screen_prob A vector of gene-screening quantile thresholds,
+#' one per dataset. Only genes retained in all datasets are used.
+#' The default is NULL (no screening).
 #'
 #' @importFrom fastICA fastICA
 #'
-#' @return A list contains the component and the score of each dataset on every component after jointPCA algorithm
+#' @return A list containing linked_component_list (ICA gene loadings),
+#' score_list (fitted sample scores), proj_score_list (projected scores),
+#' pca_component_list (initial PCA loadings), projection_component_list
+#' (ICA projection matrices), and ica_score (fitted ICA models).
+#' Rank-one and zero-component groupings do not require an ICA model.
+#'
+#' @details Projection aligns shared genes before normalization.
+#' Use the same normalization settings for decomposition and projection.
+#' Scores represent relative sample embeddings within each dataset and
+#' are not necessarily calibrated to a common scale across datasets.
 #'
 #' @keywords Joint, ICA
 #'
@@ -31,9 +48,14 @@
 #' matrix(runif(5000, 1, 2), nrow = 100, ncol = 50),
 #' matrix(runif(5000, 1, 2), nrow = 100, ncol = 50),
 #' matrix(runif(5000, 1, 2), nrow = 100, ncol = 50))
+#' dataset = lapply(dataset, function(x){
+#'     rownames(x) = paste0("gene", seq_len(nrow(x)))
+#'     x
+#' })
 #' group = list(c(1,2,3,4), c(1,2), c(3,4), c(1,3), c(2,4), c(1), c(2), c(3), c(4))
 #' comp_num = c(2,2,2,2,2,2,2,2,2)
 #' proj_dataset = list(matrix(runif(5000, 1, 2), nrow = 100, ncol = 50))
+#' rownames(proj_dataset[[1]]) = rownames(dataset[[1]])
 #' proj_group = list(c(TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
 #' res_jointICA = jointICA(
 #' dataset,
