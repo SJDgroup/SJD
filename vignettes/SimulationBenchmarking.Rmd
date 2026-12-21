@@ -1,0 +1,183 @@
+---
+title: "Simulation and computational scalability benchmarks"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Simulation and computational scalability benchmarks}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Overview
+
+This vignette provides the code and run instructions for the simulation studies
+of subspace alignment and computational scalability described in the SJD
+manuscript and its supplementary methods. Both benchmarks compare
+`sepPCA()`, `concatPCA()`, `jointPCA()` and `twoStageLCA()`.
+
+The original R scripts are distributed with the package. They are not run when
+this vignette is built. The manuscript's reported results were generated
+before the subsequent PCA/ICA package revisions; rerunning these scripts with
+a different package revision or computing environment is a new benchmark
+rather than an exact numerical reproduction of the reported results.
+
+## Obtain the scripts
+
+The scripts are in `inst/benchmarks/simulation` in the
+[SJD GitHub repository](https://github.com/SJDgroup/SJD).
+The same files are available in the installed package. The benchmark scripts
+require R 4.1 or later.
+
+Copy the complete directory to a separate writable location:
+
+```{r, eval=FALSE}
+library(SJD)
+
+src <- system.file("benchmarks", "simulation", package = "SJD")
+stopifnot(nzchar(src))
+
+run_dir <- file.path(getwd(), "SJD_simulation_run")
+stopifnot(!file.exists(run_dir))
+dir.create(run_dir)
+stopifnot(all(file.copy(list.files(src, full.names = TRUE), run_dir)))
+setwd(run_dir)
+```
+
+The accompanying `README.md` gives detailed run instructions and settings.
+`Explanation.md` explains the simulation model and recovery metric.
+
+## Subspace recovery
+
+Four matrices with genes in rows and samples in columns are simulated
+following the two-factor experimental design of Chen et al. (2022,
+*Biostatistics*, Section 4.1). The model includes a common subspace $A$,
+two sets of partially shared subspaces $B_i$ and $C_j$, and individual
+subspaces $D_{ij}$:
+
+$$
+Y_{ij}=A F_{ij}+B_i G_{ij}+C_j H_{ij}+D_{ij} E_{ij}+\varepsilon_{ij}.
+$$
+
+All nine planted subspaces have dimension two and are mutually orthogonal.
+The four datasets contain the following subspaces:
+
+| Dataset | Common | Partially shared | Individual |
+|---|---|---|---|
+| 1 | $A$ | $B_1, C_1$ | $D_{11}$ |
+| 2 | $A$ | $B_1, C_2$ | $D_{12}$ |
+| 3 | $A$ | $B_2, C_1$ | $D_{21}$ |
+| 4 | $A$ | $B_2, C_2$ | $D_{22}$ |
+
+The recovery experiment varies the target signal-to-noise ratio (0.2, 1
+and 5), matrix dimensions (50 genes by 500 samples, or 500 genes by
+50 samples) and the relative strengths of common, partially shared and
+individual signals, with 20 simulation seeds per condition. The variance-mix
+weights define relative covariance magnitudes in the data generator, not
+dataset weights supplied to SJD.
+
+The four methods have different analytical objectives:
+
+- `sepPCA()` decomposes each matrix independently. Recovery is evaluated
+  using the two leading components of a dataset containing the effect;
+  dataset 1 is used for the common effect.
+- `concatPCA()` performs PCA independently on the concatenated matrices
+  within each user-defined matrix grouping.
+- `jointPCA()` jointly estimates loadings and scores for all groupings
+  through a global optimization.
+- `twoStageLCA()` first estimates PCA gene-loading subspaces for individual
+  matrices and subsequently performs sequential joint decompositions in the
+  order of the user-defined matrix groupings.
+
+Recovery is quantified by space alignment (SA). For orthonormal bases $Q$ and
+$\widehat Q$ of the true and estimated subspaces, of ranks $r$ and
+$\widehat r$, respectively,
+
+$$
+\mathrm{SA}=\frac{\lVert \widehat Q^\top Q\rVert_*}{\max(r,\widehat r)}.
+$$
+
+SA is one for identical subspaces and zero for orthogonal subspaces.
+It is a nuclear-norm-based, maximum-rank-normalised quantity; it is neither
+an infinity norm nor a difference-over-sum ratio.
+
+Run all five variance configurations with:
+
+```{r, eval=FALSE}
+source("05_run_variance_mixing.R")
+```
+
+To run only the equal-variance configuration, use a fresh R session
+and source the following script instead:
+
+```{r, eval=FALSE}
+source("02_experiment_recovery_model.R")
+```
+
+The driver produces CSV files (`recovery_SA_raw_*.csv`) and PDF plots for the
+nine effects, for each variance-mix and matrix dimension configuration.
+The generator and metric definitions are in `00_simulate_model.R` and
+`01_metrics_SA.R`, respectively.
+
+## Computational performance and scalability
+
+A separate simulation model defines one common subspace and one individual
+subspace per matrix. The scalability experiment varies one factor at a time
+around a baseline with four matrices ($K=4$), 2,000 genes ($p=2000$),
+500 samples per matrix ($n=500$) and two components per grouping ($d=2$).
+Each completed configuration is summarized using median elapsed time and
+peak R heap memory over repeated fits, with variability across repetitions
+also recorded. Peak R heap memory is measured from R's garbage-collection
+statistics; it is not total system process memory.
+
+Review the settings in `03_experiment_scalability_model.R` before running.
+In particular, `MAX_DATA_GB` is a guard on raw input size, not a limit on
+peak memory. The decomposition may require substantially more memory than
+the input alone. Large configurations should only be run on suitably
+provisioned systems.
+
+```{r, eval=FALSE}
+source("03_experiment_scalability_model.R")
+```
+
+The script writes `scalability_raw.csv`, `scalability_table.csv` and plots.
+The extrapolation and diagnostic scripts use the measured benchmark CSV file:
+
+```{r, eval=FALSE}
+source("06_extrapolate_large_runs.R")
+source("07_extrapolation_diagnostics.R")
+source("08_loo_validation_table.R")
+```
+
+These scripts fit empirical runtime and memory scaling models, summarize
+fit quality and evaluate predictions for the largest measured configuration
+on each axis after leaving it out of model fitting. Extrapolated estimates
+are model predictions, not completed benchmarks. The original benchmark CSVs
+are not included in this package directory; if an existing
+`scalability_raw.csv` is available, the last three scripts can be run
+without repeating the benchmark sweep.
+
+See the manuscript and supplementary methods for the reported numerical
+findings and interpretation.
+
+## Script reference
+
+| Script | Purpose |
+|---|---|
+| `00_simulate_model.R` | Simulate the two-factor recovery model and the scalability model |
+| `01_metrics_SA.R` | Calculate subspace alignment and per-effect recovery |
+| `02_experiment_recovery_model.R` | Recovery study for a single variance mix |
+| `03_experiment_scalability_model.R` | Runtime and memory benchmarks |
+| `05_run_variance_mixing.R` | Run the recovery study across all five variance mixes |
+| `06_extrapolate_large_runs.R` | Extrapolate runtime and memory to larger matrix configurations |
+| `07_extrapolation_diagnostics.R` | Scaling-model diagnostics |
+| `08_loo_validation_table.R` | Leave-largest-configuration-out prediction table |
+
+## Reproducibility
+
+The computational scripts are preserved as supplied for the manuscript.
+For any new runs, record the SJD package revision, R version, package
+versions and changed benchmark settings. The following command records
+the R and package environment after a run:
+
+```{r, eval=FALSE}
+writeLines(capture.output(sessionInfo()), "sessionInfo.txt")
+```

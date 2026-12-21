@@ -38,7 +38,7 @@ Suggests:
     org.Mm.eg.db,
     org.Rn.eg.db
 VignetteBuilder: knitr
-URL: https://github.com/CHuanSite/SJD
+URL: https://github.com/SJDgroup/SJD
 Config/roxygen2/version: 8.1.0
 Remotes: 
     github::Huber-group-EMBL/remart
