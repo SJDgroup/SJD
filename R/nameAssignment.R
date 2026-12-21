@@ -198,9 +198,11 @@ geneNameAssign <- function(linked_component_list, gene_name){
 #' @export
 
 
-sampleNameAssignProj <- function(score_list, sample_name){
-  for(i in 1 : length(score_list)){
-    colnames(score_list[[i]]) = sample_name
+sampleNameAssignProj = function(score_list, sample_name){
+  for(i in seq_along(score_list)){
+    if(is.matrix(score_list[[i]])){
+      colnames(score_list[[i]]) = sample_name
+    }
   }
   return(score_list)
 }

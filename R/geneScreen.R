@@ -37,11 +37,32 @@ geneScreen <- function(dataset, screen_prob){
         geneSelected = intersect(geneSelected, gene_index[[i]])
     }
 
-    output_dataset = list()
+    ###
+    if(length(geneSelected) == 0){
+    stop("No genes remain after screening. Reduce screen_prob.",
+         call. = FALSE)
+    }###
+    
+#    output_dataset = list()
+#
+#    for(i in 1 : N){
+#        ###output_dataset[[i]] = dataset[[i]][geneSelected, ]
+#        output_dataset[[i]] = dataset[[i]][geneSelected, , drop = FALSE]
+#    }
 
-    for(i in 1 : N){
-        output_dataset[[i]] = dataset[[i]][geneSelected, ]
+#    return(output_dataset)
+
+output_dataset = list()###
+
+for(i in 1 : N){
+    output_dataset[[i]] = dataset[[i]][geneSelected, , drop = FALSE]
+
+    if(is.null(rownames(dataset[[i]]))){###
+        rownames(output_dataset[[i]]) = paste0("gene_No.", geneSelected)###
     }
+}###
 
-    return(output_dataset)
+return(output_dataset)
+
+    
 }

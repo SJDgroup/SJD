@@ -51,7 +51,7 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ### gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -61,6 +61,9 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
         dataset = geneScreen(dataset, screen_prob)
     }
 
+    ### Obtain gene names after screening
+    gene_name = geneNameExtractor(dataset)
+    
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
     dataset = balanceData(dataset)
     dataset = weightData(dataset, weighting)
@@ -112,7 +115,8 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
         list_component = list()
         index = 1
         for(j in 1 : K){
-            list_component[[j]] = linked_component[, index : (index + comp_num[j] - 1)]
+            ###list_component[[j]] = linked_component[, index : (index + comp_num[j] - 1)]
+            list_component[[j]] = linked_component[, index : (index + comp_num[j] - 1), drop = FALSE]###
             index = index + comp_num[j]
         }
 
@@ -167,33 +171,64 @@ jointPCA <- function(dataset, group, comp_num, weighting = NULL, max_ite = 100, 
     list_score = sampleNameAssign(list_score, sample_name)
     list_score = filterNAValue(list_score, dataset, group)
     list_score = rebalanceData(list_score, group, dataset)
+    ###
+    list_score = unweightScores(list_score, group, weighting)
+    ###
     list_score = pveMultiple(dataset, group, comp_num, list_score, list_component)
 
-    ## Project score
+
+    ### Project score
     proj_list_score = list()
+
     if(!is.null(proj_dataset)){
+
         proj_sample_name = sampleNameExtractor(proj_dataset)
         proj_dataset_name = datasetNameExtractor(proj_dataset)
 
         proj_dataset = frameToMatrix(proj_dataset)
-        proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
-        proj_dataset = balanceData(proj_dataset)
 
-        for(i in 1 : length(proj_dataset)){
+        for(i in seq_along(proj_dataset)){
+
+            ## Align genes before normalization
+            aligned = alignProjectionGenes(
+                proj_dataset[[i]],
+                list_component
+            )
+
+            proj_data_temp = normalizeData(
+                list(aligned$dataset),
+                enable_normalization,
+                column_sum_normalization
+            )[[1]]
+
+            proj_component_temp = aligned$component
+
             proj_list_score[[i]] = list()
-            for(j in 1 : length(proj_group[[i]])){
+
+            for(j in seq_along(proj_group[[i]])){
+
                 if(proj_group[[i]][j]){
-                    proj_list_score[[i]][[j]] =  t(list_component[[j]]) %*% proj_dataset[[i]]
+
+                    proj_list_score[[i]][[j]] =
+                        crossprod(
+                            proj_component_temp[[j]],
+                            proj_data_temp
+                        )
+
                 }else{
                     proj_list_score[[i]][[j]] = NA
                 }
             }
         }
 
+        proj_list_score = scoreNameAssign(
+            proj_list_score, proj_dataset_name, group_name
+        )
 
-        proj_list_score = scoreNameAssign(proj_list_score, proj_dataset_name, group_name)
-        proj_list_score = sampleNameAssign(proj_list_score, proj_sample_name)
-    }
+        proj_list_score = sampleNameAssign(
+            proj_list_score, proj_sample_name
+        )
+    }###
 
 
     return(list(linked_component_list = list_component, score_list = list_score, loss = loss, proj_score_list = proj_list_score))

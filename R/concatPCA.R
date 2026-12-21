@@ -49,7 +49,7 @@ concatPCA <- function(dataset, group, comp_num, weighting = NULL, proj_dataset =
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -59,10 +59,12 @@ concatPCA <- function(dataset, group, comp_num, weighting = NULL, proj_dataset =
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
-
+    
+    gene_name = geneNameExtractor(dataset)###
+    
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
+    normalized_dataset = dataset
     dataset = balanceData(dataset)
-    unweighted_dataset = dataset
     dataset = weightData(dataset, weighting)
 
     ## Parameters to be initialized
@@ -85,18 +87,24 @@ concatPCA <- function(dataset, group, comp_num, weighting = NULL, proj_dataset =
         }
     }
 
-    ## Extract pairwise PCA from the datasets
-    for(i in 1 : K){
-        temp_dat = c()
-        temp_sample_n = c()
-        for(j in group[[i]]){
-            temp_dat = cbind(temp_dat, dataset[[j]])
-            temp_sample_n = c(temp_sample_n, ncol(dataset[[j]]))
-        }
+    ### Extract pairwise PCA from the datasets
+    for(i in seq_len(K)){
+
+        temp_dat = do.call(
+            cbind,
+            dataset[group[[i]]]
+        )
+
         svd_temp = svds(temp_dat, comp_num[i])
+
         list_component[[i]] = svd_temp$u
-        for(j in 1 : length(group[[i]])){
-            list_score[[group[[i]][j]]][[i]] = diag(svd_temp$d) %*% t(svd_temp$v)[, ifelse(j == 1, 1, sum(temp_sample_n[1 : (j - 1)]) + 1) : sum(temp_sample_n[1 : j])]
+
+        for(j in group[[i]]){
+
+            list_score[[j]][[i]] = crossprod(
+                list_component[[i]],
+                normalized_dataset[[j]]
+            )
         }
     }
 
@@ -106,34 +114,62 @@ concatPCA <- function(dataset, group, comp_num, weighting = NULL, proj_dataset =
     list_score = scoreNameAssign(list_score, dataset_name, group_name)
     list_score = sampleNameAssign(list_score, sample_name)
     list_score = filterNAValue(list_score, dataset, group)
-    list_score = rebalanceData(list_score, group, dataset)
+###    list_score = rebalanceData(list_score, group, dataset)
     list_score = pveMultiple(dataset, group, comp_num, list_score, list_component)
 
-    ## Project score
+    ### Project score
     proj_list_score = list()
+
     if(!is.null(proj_dataset)){
+
         proj_sample_name = sampleNameExtractor(proj_dataset)
         proj_dataset_name = datasetNameExtractor(proj_dataset)
 
         proj_dataset = frameToMatrix(proj_dataset)
-        proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
-        proj_dataset = balanceData(proj_dataset)
 
-        for(i in 1 : length(proj_dataset)){
+        for(i in seq_along(proj_dataset)){
+
+            ## Align genes before normalization
+            aligned = alignProjectionGenes(
+                proj_dataset[[i]],
+                list_component
+            )
+
+            proj_data_temp = normalizeData(
+                list(aligned$dataset),
+                enable_normalization,
+                column_sum_normalization
+            )[[1]]
+
+            proj_component_temp = aligned$component
+
             proj_list_score[[i]] = list()
-            for(j in 1 : length(proj_group[[i]])){
+
+            for(j in seq_along(proj_group[[i]])){
+
                 if(proj_group[[i]][j]){
-                    proj_list_score[[i]][[j]] =  t(list_component[[j]]) %*% proj_dataset[[i]]
+
+                    proj_list_score[[i]][[j]] =
+                        crossprod(
+                            proj_component_temp[[j]],
+                            proj_data_temp
+                        )
+
                 }else{
                     proj_list_score[[i]][[j]] = NA
                 }
             }
         }
 
+        proj_list_score = scoreNameAssign(
+            proj_list_score, proj_dataset_name, group_name
+        )
 
-        proj_list_score = scoreNameAssign(proj_list_score, proj_dataset_name, group_name)
-        proj_list_score = sampleNameAssign(proj_list_score, proj_sample_name)
+        proj_list_score = sampleNameAssign(
+            proj_list_score, proj_sample_name
+        )
     }
 
+    
     return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score))
 }

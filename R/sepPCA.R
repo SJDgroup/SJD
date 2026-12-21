@@ -28,11 +28,11 @@
 #'
 #' @export
 
-sepPCA <- function(dataset, comp_num, weighting = NULL, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
+sepPCA <- function(dataset, comp_num, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
 
     ## Prepare dataset
@@ -41,22 +41,24 @@ sepPCA <- function(dataset, comp_num, weighting = NULL, enable_normalization = T
         dataset = geneScreen(dataset, screen_prob)
     }
 
+    gene_name = geneNameExtractor(dataset)###
+    
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
-    dataset = weightData(dataset, weighting)
 
     N = length(dataset)
 
     list_component = list()
     list_score = list()
 
-    for(i in 1 : N){
+    ### Independently decompose each normalized dataset
+    for(i in seq_len(N)){
         svd_temp = svds(dataset[[i]], comp_num[i])
         component = svd_temp$u
-        score = diag(svd_temp$d) %*% t(svd_temp$v)
+        score = crossprod(component, dataset[[i]])
         list_component[[i]] = component
         list_score[[i]] = score
     }
-
+    
     ## Assign name for components
     list_component = compNameAssignSep(list_component, dataset_name)
     list_component = geneNameAssign(list_component, gene_name)

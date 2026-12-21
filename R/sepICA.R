@@ -28,18 +28,19 @@
 #'
 #' @export
 
-sepICA <- function(dataset, comp_num, weighting = NULL, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
-#    sepPCA_res = sepPCA(dataset, comp_num)
-sepPCA_res = sepPCA(
-    dataset, comp_num,
-    weighting = weighting,
-    enable_normalization = enable_normalization,
-    column_sum_normalization = column_sum_normalization,
-    screen_prob = screen_prob
-)
+sepICA <- function(dataset, comp_num, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
+
+    sepPCA_res = sepPCA(
+        dataset = dataset,
+        comp_num = comp_num,
+        enable_normalization = enable_normalization,
+        column_sum_normalization = column_sum_normalization,
+        screen_prob = screen_prob
+    )
+
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
 
     dataset = frameToMatrix(dataset)
@@ -48,28 +49,55 @@ sepPCA_res = sepPCA(
         dataset = geneScreen(dataset, screen_prob)
     }
 
+    gene_name = geneNameExtractor(dataset)###
+
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
-    dataset = weightData(dataset, weighting)
 
     N = length(dataset)
 
-    list_component = list()
-    list_score = list()
+    list_component = vector("list", N)
+    list_score = vector("list", N)
+    projection_component_list = vector("list", N)
+    ica_score = vector("list", N)
 
-    for(i in 1 : N){
-        ica_temp = fastICA(t(sepPCA_res$score_list[[i]]), comp_num[i])
-        component = sepPCA_res$linked_component_list[[i]] %*% t(ica_temp$A)
-        score = t(ica_temp$S)
-        list_component[[i]] = component
-        list_score[[i]] = score
+    ### Independently estimate ICA components for each dataset
+    for(i in seq_len(N)){
+
+        ica_res = fitGroupICA(
+            pca_component = sepPCA_res$linked_component_list[[i]],
+            pca_scores = list(sepPCA_res$score_list[[i]]),
+            weighting = NULL,
+            balance = FALSE
+        )
+
+        list_component[[i]] = ica_res$component
+        projection_component_list[[i]] = ica_res$projection
+        list_score[[i]] = ica_res$score[[1]]
+        ica_score[i] = list(ica_res$ica_model)
     }
 
     ## Assign name for components
     list_component = compNameAssignSep(list_component, dataset_name)
     list_component = geneNameAssign(list_component, gene_name)
+
+    projection_component_list = compNameAssignSep(
+        projection_component_list, dataset_name
+    )
+    projection_component_list = geneNameAssign(
+        projection_component_list, gene_name
+    )
+
+    names(ica_score) = names(list_component)
+
     list_score = scoreNameAssignSep(list_score, dataset_name)
     list_score = sampleNameAssignSep(list_score, sample_name)
     list_score = pveSep(dataset, list_score, list_component)
 
-    return(list(linked_component_list = list_component, score_list = list_score))
+        return(list(
+        linked_component_list = list_component,
+        score_list = list_score,
+        pca_component_list = sepPCA_res$linked_component_list,
+        projection_component_list = projection_component_list,
+        ica_score = ica_score
+    ))
 }
