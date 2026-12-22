@@ -1,8 +1,8 @@
 # SJD: R package for Structured Joint Decomposition
 
 <!--
-[![Travis build status](https://travis-ci.com/CHuanSite/SJD.svg?branch=main)](https://travis-ci.com/CHuanSite/SJD)
-[![R-CMD-check](https://github.com/CHuanSite/SJD/workflows/R-CMD-check/badge.svg)](https://github.com/CHuanSite/SJD/actions)
+[![Travis build status](https://travis-ci.com/SJDgroup/SJD.svg?branch=main)](https://travis-ci.com/SJDgroup/SJD)
+[![R-CMD-check](https://github.com/SJDgroup/SJD/workflows/R-CMD-check/badge.svg)](https://github.com/SJDgroup/SJD/actions)
 -->
 
 ## Overview:
