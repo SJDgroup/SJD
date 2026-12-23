@@ -3,9 +3,12 @@
 #' Screen genes based on their standard deviation
 #'
 #' @param dataset A list of dataset to be analyzed
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param screen_prob A vector of gene standard-deviation quantile thresholds,
+#' one per dataset. Genes exceeding the corresponding threshold in every
+#' dataset are retained.
 #'
-#' @return A list contains the component and the score of each dataset on every component after jointPCA algorithm
+#' @return A list of matrices restricted to the retained genes,
+#' preserving their gene identifiers and matrix dimensions.
 #'
 #' @keywords screen, gene
 #'
@@ -37,11 +40,32 @@ geneScreen <- function(dataset, screen_prob){
         geneSelected = intersect(geneSelected, gene_index[[i]])
     }
 
-    output_dataset = list()
+    ###
+    if(length(geneSelected) == 0){
+    stop("No genes remain after screening. Reduce screen_prob.",
+         call. = FALSE)
+    }###
+    
+#    output_dataset = list()
+#
+#    for(i in 1 : N){
+#        ###output_dataset[[i]] = dataset[[i]][geneSelected, ]
+#        output_dataset[[i]] = dataset[[i]][geneSelected, , drop = FALSE]
+#    }
 
-    for(i in 1 : N){
-        output_dataset[[i]] = dataset[[i]][geneSelected, ]
+#    return(output_dataset)
+
+output_dataset = list()###
+
+for(i in 1 : N){
+    output_dataset[[i]] = dataset[[i]][geneSelected, , drop = FALSE]
+
+    if(is.null(rownames(dataset[[i]]))){###
+        rownames(output_dataset[[i]]) = paste0("gene_No.", geneSelected)###
     }
+}###
 
-    return(output_dataset)
+return(output_dataset)
+
+    
 }

@@ -4,7 +4,13 @@
 #'
 #' @param dataset A list of one element containing the dataframe/matrix to be decomposed
 #' @param comp_num Number of NMFs to be extracted
-#' @param weighting Weighting of each dataset, initialized to be NULL
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset in the order supplied in dataset.
+#' Weights are applied internally using their square roots so that the
+#' specified weights correspond to relative coefficients in squared-norm
+#' objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
+#' a nominal weight equal to the combined weights of the first three.
+#' The default is NULL, indicating no differential weighting.
 #' @param perturbation A small perturbation added to each dataset before the NMF when
 #'   \code{method = "brunet"} (the KL loss is undefined at zero). Not used by \code{"hals"}.
 #' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
@@ -38,7 +44,7 @@ sepNMF <- function(dataset, comp_num, weighting = NULL, perturbation = 0.0001, e
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ##gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
 
     dataset = frameToMatrix(dataset)
@@ -46,6 +52,8 @@ sepNMF <- function(dataset, comp_num, weighting = NULL, perturbation = 0.0001, e
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
+
+    gene_name = geneNameExtractor(dataset)###
 
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization, nonnegative_normalization = TRUE)
     dataset = weightData(dataset, weighting)

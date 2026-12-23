@@ -1,23 +1,48 @@
 #' Two-staged LCA and automatic rank selection
 #'
-#' Two-staged decomposition of several matrices with LCA, the rank selection procedure is automatic based on BEMA
+#' Two-stage linked component analysis with initial PCA ranks estimated by BEMA or specified by the user, followed by group-specific rank selection.
 #'
-#' @param dataset A list of dataset to be analyzed
-#' @param group A list of grouping of the datasets, indicating the relationship between datasets
-#' @param weighting Weighting of each dataset, initialized to be NULL
-#' @param threshold The threshold used to cutoff the eigenvalues
-#' @param backup A backup variable, which permits the overselection of the components by BEMA
-#' @param total_number Total number of components will be extracted, if default value is set to NA, then BEMA will be used.
-#' @param plotting A boolean value to determine whether to plot the scree plot or not, default to be False
-#' @param proj_dataset The dataset(s) to be projected on. 
-#' @param proj_group A listed of boolean combinations indicating which groupings should be used for each projected dataset.The length of proj_group should match the length of proj_dataset, and the length of each concatenated boolean combination should match the length of the parameter group.
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it FALSE
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param dataset A list of matrices or data frames with common rows in the same order.
+#' @param group A list of integer vectors specifying the datasets in each grouping.
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset in the order supplied in dataset.
+#' Rank estimation is performed independently of these weights.
+#' Following rank estimation, weights are applied to the initial
+#' PCA subspaces using their square roots, and the second stage
+#' of the decomposition is repeated with the estimated ranks fixed.
+#' The default is NULL, indicating no differential weighting.
+#' @param threshold A numeric vector of squared singular-value thresholds,
+#' one per grouping, used to select ranks in the second stage.
+#' @param backup A nonnegative integer specifying additional initial PCA dimensions.
+#' The default is zero.
+#' @param total_number An integer vector specifying initial PCA ranks for each dataset.
+#' If NULL (default), these ranks are estimated using BEMA.
+#' @param plotting If TRUE, display scree plots. The default is FALSE.
+#' @param proj_dataset An optional list of matrices or data frames to project.
+#' Use meaningful, unique gene row names to match genes.
+#' @param proj_group A list of logical vectors, one per projection dataset,
+#' with one logical value per grouping.
+#' @param enable_normalization If TRUE (default), apply normalization.
+#' If FALSE, apply row centering only.
+#' @param column_sum_normalization If TRUE, apply column-sum normalization
+#' when enable_normalization is TRUE. The default is FALSE.
+#' @param screen_prob A vector of gene-screening quantile thresholds,
+#' one per dataset. Only genes retained in all datasets are used.
+#' The default is NULL (no screening).
 #'
 #' @importFrom RSpectra svds
 #'
-#' @return A list contains the component and the score of each dataset on every component after seqPCA algorithm
+#' @return A list containing linked_component_list (gene loadings),
+#' score_list (fitted sample scores), and proj_score_list (projected scores).
+#'
+#' @details Projection aligns shared genes before normalization.
+#' Use the same normalization settings for decomposition and projection.
+#' Scores represent relative sample embeddings within each dataset and
+#' are not necessarily calibrated to a common scale across datasets.
+#' If BEMA estimates zero initial dimensions and backup is zero,
+#' the first principal component is retained with a warning.
+#' Initial ranks exceeding the available SVD dimensions are capped
+#' with a warning. Individual groupings may still have rank zero.
 #'
 #' @keywords two-staged, rank, LCA
 #'
@@ -40,7 +65,7 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -48,6 +73,8 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
+
+    gene_name = geneNameExtractor(dataset)###
 
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
 
@@ -65,17 +92,88 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
     ## compute the total number of component each dataset has
     data_comp_num = rep(0, N)
 
-    ## Using BEMA to extract the number of components
-    for(i in 1 : N){
-        svd_temp = svd(dataset[[i]])
-        if(is.null(total_number)){
-            data_comp_num[i] = BEMA(svd_temp$d^2 / ncol(dataset[[i]]), p = nrow(dataset[[i]]), n = ncol(dataset[[i]])) + backup
-        }else{
-            data_comp_num[i] = total_number[i] + backup
+for(i in seq_len(N)){###
+
+    svd_temp = svd(dataset[[i]])
+
+    if(is.null(total_number)){
+
+        data_comp_num[i] = BEMA(
+            svd_temp$d^2 / ncol(dataset[[i]]),
+            p = nrow(dataset[[i]]),
+            n = ncol(dataset[[i]])
+        ) + backup
+
+        ## Retain at least one initial component
+        if(isTRUE(data_comp_num[i] == 0)){
+
+            warning(
+                paste0(
+                    "BEMA estimated zero signal components for dataset ",
+                    i,
+                    ". Retaining the first principal component ",
+                    "as the initial subspace."
+                ),
+                call. = FALSE
+            )
+
+            data_comp_num[i] = 1
         }
-        data_comp_total[[i]] = svd_temp$u[, 1 : data_comp_num[i]]
+
+    }else{
+
+        data_comp_num[i] = total_number[i] + backup
     }
 
+### Validate initial subspace rank
+if(!is.finite(data_comp_num[i]) ||
+   data_comp_num[i] < 1 ||
+   data_comp_num[i] != floor(data_comp_num[i])){
+
+    stop(
+        paste0(
+            "Invalid initial subspace rank for dataset ",
+            i,
+            ". Rank must be a positive finite integer."
+        ),
+        call. = FALSE
+    )
+}
+
+## Cap initial rank at available SVD dimensions
+if(data_comp_num[i] > ncol(svd_temp$u)){
+
+    warning(
+        paste0(
+            "Requested initial subspace rank of ",
+            data_comp_num[i],
+            " for dataset ",
+            i,
+            " exceeds the available SVD dimensions. ",
+            "Reducing initial rank to ",
+            ncol(svd_temp$u),
+            "."
+        ),
+        call. = FALSE
+    )
+
+    data_comp_num[i] = ncol(svd_temp$u)
+}###
+
+    ## Preserve matrix dimensions, including rank one
+    data_comp_total[[i]] = svd_temp$u[
+        , seq_len(data_comp_num[i]), drop = FALSE
+    ]
+}###
+
+    ### Preserve initial subspaces for weighted decomposition
+    if(!is.null(weighting)){
+        data_comp_initial = data_comp_total
+    }
+    
+    ## Record the estimated rank of each grouping
+    comp_num = rep(0, K)
+    
     ## Output the component and scores
     list_component = list()
     list_score = list()
@@ -108,7 +206,8 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
         if(plotting){
             plot(temp_comp_svd$d^2, xlab = "index of eigenvalue", ylab = "eigenvalue", main = paste0("Group of Dataset: ", toString(group[[i]])), type = "o")
         }
-        index = which(temp_comp_svd$d^2 > threshold[i])
+        index = which(temp_comp_svd$d^2 > threshold[i])###
+        comp_num[i] = length(index)
         if(length(index) > 0){
             list_component[[i]] = matrix(temp_comp_svd$u[, 1 : length(index)], nrow = p)
             for(j in 1 : N){
@@ -118,6 +217,47 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
         }
     }
 
+### Repeat Stage 2 with weighting and fixed ranks
+if(!is.null(weighting)){
+
+    data_comp_total = weightData(data_comp_initial, weighting)
+
+    for(i in seq_len(K)){
+
+        if(comp_num[i] == 0){
+            next
+        }
+
+        temp_comp = c()
+        for(j in group[[i]]){
+            temp_comp = cbind(temp_comp, data_comp_total[[j]])
+        }
+
+        ### Orthogonalize against previously identified components
+        if(i >= 2){
+            for(j in seq_len(i - 1)){
+                temp_comp = temp_comp -
+                    list_component[[j]] %*%
+                    (t(list_component[[j]]) %*% temp_comp)
+            }
+        }
+
+        temp_comp_svd = svd(temp_comp)
+
+        list_component[[i]] = matrix(
+            temp_comp_svd$u[, seq_len(comp_num[i]), drop = FALSE],
+            nrow = p
+        )
+
+        ### Remove identified components from all subspaces
+        for(j in seq_len(N)){
+            data_comp_total[[j]] = data_comp_total[[j]] -
+                list_component[[i]] %*%
+                (t(list_component[[i]]) %*% data_comp_total[[j]])
+        }
+    }
+}
+###
     ## compute the score for each dataset
     for(i in 1 : K){
         for(j in 1 : N){
@@ -134,30 +274,66 @@ twoStageLCA.rank <- function(dataset, group, weighting = NULL, total_number = NU
     list_score = sampleNameAssign(list_score, sample_name)
     list_score = filterNAValue(list_score, dataset, group)
 
+    ### Calculate PVE for each linked component
+    list_score = pveMultiple(
+        dataset,
+        group,
+        comp_num,
+        list_score,
+        list_component
+    )
+    
     ## Project score
     proj_list_score = list()
+
     if(!is.null(proj_dataset)){
+
         proj_sample_name = sampleNameExtractor(proj_dataset)
         proj_dataset_name = datasetNameExtractor(proj_dataset)
 
         proj_dataset = frameToMatrix(proj_dataset)
-        proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
-        proj_dataset = balanceData(proj_dataset)
 
-        for(i in 1 : length(proj_dataset)){
+        for(i in seq_along(proj_dataset)){
+
+            ## Align genes before normalization
+            aligned = alignProjectionGenes(
+                proj_dataset[[i]],
+                list_component
+            )
+
+            proj_data_temp = normalizeData(
+                list(aligned$dataset),
+                enable_normalization,
+                column_sum_normalization
+            )[[1]]
+
+            proj_component_temp = aligned$component
+
             proj_list_score[[i]] = list()
-            for(j in 1 : length(proj_group[[i]])){
+
+            for(j in seq_along(proj_group[[i]])){
+
                 if(proj_group[[i]][j]){
-                    proj_list_score[[i]][[j]] =  t(list_component[[j]]) %*% proj_dataset[[i]]
+
+                    proj_list_score[[i]][[j]] =
+                        crossprod(
+                            proj_component_temp[[j]],
+                            proj_data_temp
+                        )
+
                 }else{
                     proj_list_score[[i]][[j]] = NA
                 }
             }
         }
 
+        proj_list_score = scoreNameAssign(
+            proj_list_score, proj_dataset_name, group_name
+        )
 
-        proj_list_score = scoreNameAssign(proj_list_score, proj_dataset_name, group_name)
-        proj_list_score = sampleNameAssign(proj_list_score, proj_sample_name)
+        proj_list_score = sampleNameAssign(
+            proj_list_score, proj_sample_name
+        )
     }
 
 

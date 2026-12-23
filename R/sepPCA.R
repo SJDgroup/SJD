@@ -2,16 +2,21 @@
 #'
 #' Apply PCA (Principal Component Analysis) to a single data set
 #'
-#' @param dataset A dataframe/matrix to be decomposed
-#' @param comp_num Number of PCs to be extracted
-#' @param weighting Weighting of each dataset, initialized to be NULL
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it FALSE
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param dataset A list of matrices or data frames to be decomposed independently.
+#' @param comp_num An integer vector specifying the number of components
+#' to extract from each dataset.
+#' @param enable_normalization If TRUE (default), apply normalization
+#' as described in normalizeData(). If FALSE, apply row centering only.
+#' @param column_sum_normalization If TRUE, use column-sum normalization
+#' when enable_normalization is TRUE. The default is FALSE.
+#' @param screen_prob A vector of gene-screening quantile thresholds,
+#' one per dataset. Only genes retained in all datasets are used.
+#' The default is NULL (no screening).
 #'
 #' @importFrom RSpectra svds
 #'
-#' @return A list of scores and component
+#' @return A list containing linked_component_list (gene loadings)
+#' and score_list (sample scores), with one matrix per dataset.
 #'
 #' @keywords separate analysis, PCA
 #'
@@ -22,11 +27,11 @@
 #'
 #' @export
 
-sepPCA <- function(dataset, comp_num, weighting = NULL, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
+sepPCA <- function(dataset, comp_num, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
 
     ## Prepare dataset
@@ -35,22 +40,24 @@ sepPCA <- function(dataset, comp_num, weighting = NULL, enable_normalization = T
         dataset = geneScreen(dataset, screen_prob)
     }
 
+    gene_name = geneNameExtractor(dataset)###
+    
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
-    dataset = weightData(dataset, weighting)
 
     N = length(dataset)
 
     list_component = list()
     list_score = list()
 
-    for(i in 1 : N){
+    ### Independently decompose each normalized dataset
+    for(i in seq_len(N)){
         svd_temp = svds(dataset[[i]], comp_num[i])
         component = svd_temp$u
-        score = diag(svd_temp$d) %*% t(svd_temp$v)
+        score = crossprod(component, dataset[[i]])
         list_component[[i]] = component
         list_score[[i]] = score
     }
-
+    
     ## Assign name for components
     list_component = compNameAssignSep(list_component, dataset_name)
     list_component = geneNameAssign(list_component, gene_name)

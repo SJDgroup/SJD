@@ -19,25 +19,34 @@
 #' @export
 
 pveSep <- function(dataset, list_score, list_component){
-    ## Compute total variance for each data set
-    total_variance = c()
-    for(i in 1 : length(dataset)){
-        total_variance = c(total_variance, sum(dataset[[i]] * dataset[[i]]))
-    }
 
-    ## Computer percentage of variance explained by each component for every data set
-    for(i in 1 : length(list_component)){
-        for(j in 1 : ncol(list_component[[i]])){
-            u = list_component[[i]][, j] / sqrt(sum(list_component[[i]][, j] * list_component[[i]][, j]))
-            pve_temp = sum((t(u) %*% dataset[[i]]) * (t(u) %*% dataset[[i]]) ) / total_variance[i]
-            rownames(list_score[[i]])[j] = paste0(rownames(list_score[[i]])[j], ", PVE: ", formatC(pve_temp, digits = 6, format = "f"))
+    ## Compute total variance for each dataset
+    total_variance = vapply(
+        dataset,
+        function(x) sum(x^2),
+        numeric(1)
+    )
+
+    ## Compute PVE for each component
+    for(i in seq_along(list_component)){
+        for(j in seq_len(ncol(list_component[[i]]))){
+
+            pve_temp = pveComponent(
+                dataset = dataset[[i]],
+                component = list_component[[i]][, j],
+                total_variance = total_variance[i]
+            )
+
+            rownames(list_score[[i]])[j] = paste0(
+                rownames(list_score[[i]])[j],
+                ", PVE: ",
+                formatC(pve_temp, digits = 6, format = "f")
+            )
         }
     }
 
     return(list_score)
 }
-
-
 
 
 #' Percentage of Variance Explained for Multiple Data sets
@@ -66,20 +75,37 @@ pveSep <- function(dataset, list_score, list_component){
 #'
 #'@export
 
-pveMultiple <- function(dataset, group, comp_num, list_score, list_component){
-    ## Compute total variance for each data set
-    total_variance = c()
-    for(i in 1 : length(dataset)){
-        total_variance = c(total_variance, sum(dataset[[i]] * dataset[[i]]))
-    }
+pveMultiple <- function(
+    dataset,
+    group,
+    comp_num,
+    list_score,
+    list_component
+){
 
-    ## Compute percentage of variance explained by each component for every score list
-    for(i in 1 : length(group)){
+    ## Compute total variance for each dataset
+    total_variance = vapply(
+        dataset,
+        function(x) sum(x^2),
+        numeric(1)
+    )
+
+    ## Compute PVE for each component in each grouping
+    for(i in seq_along(group)){
         for(j in group[[i]]){
-            for(k in 1 : ncol(list_component[[i]])){
-                u = list_component[[i]][, k] / sqrt(sum(list_component[[i]][, k] * list_component[[i]][, k]))
-                pve_temp = sum((t(u) %*% dataset[[j]]) * (t(u) %*% dataset[[j]]) ) / total_variance[j]
-                rownames(list_score[[j]][[i]])[k] = paste0(rownames(list_score[[j]][[i]])[k], ", PVE: ", formatC(pve_temp, digits = 6, format = "f"))
+            for(k in seq_len(ncol(list_component[[i]]))){
+
+                pve_temp = pveComponent(
+                    dataset = dataset[[j]],
+                    component = list_component[[i]][, k],
+                    total_variance = total_variance[j]
+                )
+
+                rownames(list_score[[j]][[i]])[k] = paste0(
+                    rownames(list_score[[j]][[i]])[k],
+                    ", PVE: ",
+                    formatC(pve_temp, digits = 6, format = "f")
+                )
             }
         }
     }
@@ -88,3 +114,29 @@ pveMultiple <- function(dataset, group, comp_num, list_score, list_component){
 }
 
 
+
+
+## Compute directional PVE for a single component
+pveComponent <- function(dataset, component, total_variance){
+
+    if(!is.finite(total_variance) || total_variance <= 0){
+        return(NA_real_)
+    }
+
+    component_norm = sqrt(sum(component^2))
+
+    if(!is.finite(component_norm)){
+        return(NA_real_)
+    }
+
+    if(component_norm == 0){
+        return(0)
+    }
+
+    u = component / component_norm
+
+    pve_temp = sum((t(u) %*% dataset)^2) /
+        total_variance
+
+    return(pve_temp)
+}

@@ -25,7 +25,13 @@ jointNMF(
 
 \item{comp_num}{A vector indicates the dimension of each component}
 
-\item{weighting}{Weighting of each dataset, initialized to be NULL}
+\item{weighting}{A numeric vector of positive, finite relative weights,
+with one weight per dataset in the order supplied in dataset.
+Weights are applied internally using their square roots so that the
+specified weights correspond to relative coefficients in squared-norm
+objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
+a nominal weight equal to the combined weights of the first three.
+The default is NULL, indicating no differential weighting.}
 
 \item{max_ite}{The maximum number of iterations for the jointNMF algorithms to run, default value is set to 100}
 

@@ -2,21 +2,40 @@
 #'
 #' Two-staged Linked Component Analysis
 #'
-#' @param dataset A list of dataset to be analyzed
-#' @param group A list of grouping of the datasets, indicating the relationship between datasets
-#' @param comp_num A vector indicates the dimension of each compoent
-#' @param weighting Weighting of each dataset, initialized to be NULL
-#' @param backup A positive scalar to determine how many PCs to over select
-#' @param plotting A boolean value to determine whether to plot the scree plot or not, default to be False
-#' @param proj_dataset The dataset(s) to be projected on. 
-#' @param proj_group A listed of boolean combinations indicating which groupings should be used for each projected dataset.The length of proj_group should match the length of proj_dataset, and the length of each concatenated boolean combination should match the length of the parameter group.
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it FALSE
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param dataset A list of matrices or data frames with common rows in the same order.
+#' @param group A list of integer vectors specifying the datasets in each grouping.
+#' @param comp_num An integer vector specifying the number of components per grouping.
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset in the order supplied in dataset.
+#' Weights are applied internally using their square roots so that the
+#' specified weights correspond to relative coefficients in squared-norm
+#' objectives. For example, c(1, 1, 1, 3) assigns the fourth dataset
+#' a nominal weight equal to the combined weights of the first three.
+#' The default is NULL, indicating no differential weighting.
+#' @param backup A nonnegative integer specifying additional initial PCA dimensions.
+#' The default is zero.
+#' @param plotting If TRUE, display scree plots. The default is FALSE.
+#' @param proj_dataset An optional list of matrices or data frames to project.
+#' Use meaningful, unique gene row names to match genes.
+#' @param proj_group A list of logical vectors, one per projection dataset,
+#' with one logical value per grouping.
+#' @param enable_normalization If TRUE (default), apply normalization.
+#' If FALSE, apply row centering only.
+#' @param column_sum_normalization If TRUE, apply column-sum normalization
+#' when enable_normalization is TRUE. The default is FALSE.
+#' @param screen_prob A vector of gene-screening quantile thresholds,
+#' one per dataset. Only genes retained in all datasets are used.
+#' The default is NULL (no screening).
 #'
 #' @importFrom RSpectra svds
 #'
-#' @return A list contains the component and the score of each dataset on every component after 2sLCA algorithm
+#' @return A list containing linked_component_list (gene loadings),
+#' score_list (fitted sample scores), and proj_score_list (projected scores).
+#'
+#' @details Projection aligns shared genes before normalization.
+#' Use the same normalization settings for decomposition and projection.
+#' Scores represent relative sample embeddings within each dataset and
+#' are not necessarily calibrated to a common scale across datasets.
 #'
 #' @keywords two-staged, LCA
 #'
@@ -25,9 +44,14 @@
 #' matrix(runif(5000, 1, 2), nrow = 100, ncol = 50),
 #' matrix(runif(5000, 1, 2), nrow = 100, ncol = 50),
 #' matrix(runif(5000, 1, 2), nrow = 100, ncol = 50))
+#' dataset = lapply(dataset, function(x){
+#'     rownames(x) = paste0("gene", seq_len(nrow(x)))
+#'     x
+#' })
 #' group = list(c(1,2,3,4), c(1,2), c(3,4), c(1,3), c(2,4), c(1), c(2), c(3), c(4))
 #' comp_num = c(2,2,2,2,2,2,2,2,2)
 #' proj_dataset = list(matrix(runif(5000, 1, 2), nrow = 100, ncol = 50))
+#' rownames(proj_dataset[[1]]) = rownames(dataset[[1]])
 #' proj_group = list(c(TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
 #' res_twoStageLCA = twoStageLCA(
 #' dataset,
@@ -41,7 +65,7 @@ twoStageLCA <- function(dataset, group, comp_num, weighting = NULL, backup = 0, 
 
     ## Obtain names for dataset, gene and samples
     dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
+    ###gene_name = geneNameExtractor(dataset)
     sample_name = sampleNameExtractor(dataset)
     group_name = groupNameExtractor(group)
 
@@ -49,6 +73,8 @@ twoStageLCA <- function(dataset, group, comp_num, weighting = NULL, backup = 0, 
     if(!is.null(screen_prob)){
         dataset = geneScreen(dataset, screen_prob)
     }
+
+    gene_name = geneNameExtractor(dataset)###
 
     dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
 
@@ -142,31 +168,58 @@ twoStageLCA <- function(dataset, group, comp_num, weighting = NULL, backup = 0, 
     list_score = filterNAValue(list_score, dataset, group)
     list_score = pveMultiple(dataset, group, comp_num, list_score, list_component)
 
-    ## Project score
+    ### Project score
     proj_list_score = list()
+
     if(!is.null(proj_dataset)){
+
         proj_sample_name = sampleNameExtractor(proj_dataset)
         proj_dataset_name = datasetNameExtractor(proj_dataset)
 
         proj_dataset = frameToMatrix(proj_dataset)
-        proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
-        proj_dataset = balanceData(proj_dataset)
 
-        for(i in 1 : length(proj_dataset)){
+        for(i in seq_along(proj_dataset)){
+
+            ## Align genes before normalization
+            aligned = alignProjectionGenes(
+                proj_dataset[[i]],
+                list_component
+            )
+
+            proj_data_temp = normalizeData(
+                list(aligned$dataset),
+                enable_normalization,
+                column_sum_normalization
+            )[[1]]
+
+            proj_component_temp = aligned$component
+
             proj_list_score[[i]] = list()
-            for(j in 1 : length(proj_group[[i]])){
+
+            for(j in seq_along(proj_group[[i]])){
+
                 if(proj_group[[i]][j]){
-                    proj_list_score[[i]][[j]] =  t(list_component[[j]]) %*% proj_dataset[[i]]
+
+                    proj_list_score[[i]][[j]] =
+                        crossprod(
+                            proj_component_temp[[j]],
+                            proj_data_temp
+                        )
+
                 }else{
                     proj_list_score[[i]][[j]] = NA
                 }
             }
         }
 
+        proj_list_score = scoreNameAssign(
+            proj_list_score, proj_dataset_name, group_name
+        )
 
-        proj_list_score = scoreNameAssign(proj_list_score, proj_dataset_name, group_name)
-        proj_list_score = sampleNameAssign(proj_list_score, proj_sample_name)
+        proj_list_score = sampleNameAssign(
+            proj_list_score, proj_sample_name
+        )
     }
-
+    
     return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score))
 }

@@ -1,18 +1,17 @@
 Package: SJD
 Type: Package
 Title: Structured Joint Decomposition (SJD)
-Version: 1.0.1
-Date: 2021-11-16
-Author: c(
-  person("Huan", "Chen", email = "hzchenhuan@gmail.com", role = c("aut", "cre")),
-  person("Guangyan", "Li", role = c("aut")),
-  person("Jinrui", "Liu", role = c("aut")),
-  person("Shreyash", "Sonthalia", role = c("aut")),
-  person("Carlo", "Colantuoni", role = c("aut"))
-  )
-Maintainer: Huan Chen <hzchenhuan@gmail.com>
-Imports: tidyverse,
-    RSpectra,
+Version: 1.1.0
+Date: 2026-12-21
+Authors@R: c(
+    person("Huan", "Chen", email = "hzchenhuan@gmail.com", role = c("aut", "cre")),
+    person("Guangyan", "Li", role = "aut"),
+    person("Jinrui", "Liu", role = "aut"),
+    person("Shreyash", "Sonthalia", role = "aut"),
+    person("Alessio", "Pignatelli", role = "aut"),
+    person("Carlo", "Colantuoni", role = "aut")
+    )
+Imports: RSpectra,
     fastICA,
     NMF,
     MASS,
@@ -31,10 +30,17 @@ License: GPL-3
 Encoding: UTF-8
 LazyData: true
 Suggests: 
+    googledrive,
     rmarkdown,
-    knitr
+    knitr,
+    gridExtra,
+    AnnotationDbi,
+    org.Hs.eg.db,
+    org.Mm.eg.db,
+    org.Rn.eg.db
 VignetteBuilder: knitr
-URL: https://github.com/CHuanSite/SJD
+URL: https://github.com/SJDgroup/SJD
 Config/roxygen2/version: 8.1.0
 Remotes: 
     github::Huber-group-EMBL/remart
+RoxygenNote: 7.3.2

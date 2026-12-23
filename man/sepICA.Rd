@@ -7,27 +7,33 @@
 sepICA(
   dataset,
   comp_num,
-  weighting = NULL,
   enable_normalization = TRUE,
   column_sum_normalization = FALSE,
   screen_prob = NULL
 )
 }
 \arguments{
-\item{dataset}{A dataframe/matrix to be decomposed}
+\item{dataset}{A list of matrices or data frames to be decomposed independently.}
 
-\item{comp_num}{Number of ICs to be extracted}
+\item{comp_num}{An integer vector specifying the number of components
+to extract from each dataset.}
 
-\item{weighting}{Weighting of each dataset, initialized to be NULL}
+\item{enable_normalization}{If TRUE (default), apply normalization
+as described in normalizeData(). If FALSE, apply row centering only.}
 
-\item{enable_normalization}{An argument to decide whether to use normalizaiton or not,  default is TRUE}
+\item{column_sum_normalization}{If TRUE, use column-sum normalization
+when enable_normalization is TRUE. The default is FALSE.}
 
-\item{column_sum_normalization}{An argument to decide whether to use column sum normalization or not, default it FALSE}
-
-\item{screen_prob}{A vector of probabilies for genes to be chosen}
+\item{screen_prob}{A vector of gene-screening quantile thresholds,
+one per dataset. Only genes retained in all datasets are used.
+The default is NULL (no screening).}
 }
 \value{
-A list of scores and component
+A list containing linked_component_list (ICA gene loadings),
+score_list (ICA sample scores), pca_component_list (initial PCA loadings),
+projection_component_list (ICA projection matrices), and ica_score
+(fitted ICA models). For rank-one decompositions, the ICA model is NULL
+and the PCA loadings and scores are retained.
 }
 \description{
 Apply ICA (Independent Component Analysis) to a single data set

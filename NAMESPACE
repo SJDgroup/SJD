@@ -63,16 +63,12 @@ import(ggplot2)
 import(plotrix)
 importFrom(MASS,mvrnorm)
 importFrom(NMF,nmf)
-importFrom(RMTstat,
-  qmp,
-  qtw
-)
+importFrom(RMTstat,qmp)
+importFrom(RMTstat,qtw)
 importFrom(RSpectra,svds)
 importFrom(dplyr,inner_join)
 importFrom(fastICA,fastICA)
-importFrom(remart,
-  getBM,
-  getLDS
-)
+importFrom(remart,getBM)
+importFrom(remart,getLDS)
 importFrom(stats,runif)
 importFrom(stringr,str_detect)

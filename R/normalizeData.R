@@ -1,11 +1,18 @@
 #' Data Normalization
 #'
-#' Normalize data to have mean zero and std 1
+#' Preprocess data for PCA-, ICA- or NMF-based decomposition.
 #'
-#' @param dataset The input list of data sets matrix
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it TRUE
-#' @param nonnegative_normalization An argument to decide wehther it is nonnegative matrix factorization based or not, default is FALSE. If TRUE, each column is divided by its sum relative to the smallest column sum (data stay nonnegative); if TRUE and enable_normalization is FALSE, the data are returned unchanged.
+#' @param dataset A numeric matrix or a list of numeric matrices.
+#' @param enable_normalization If TRUE (default), apply the selected
+#' normalization procedure. If FALSE, PCA/ICA data are row-centered only
+#' and NMF data are returned unchanged.
+#' @param column_sum_normalization For PCA/ICA with normalization enabled,
+#' if TRUE (default), rescale columns to a common sum and then center rows.
+#' If FALSE, center rows and then center and scale columns to unit standard
+#' deviation. This argument is not used in nonnegative normalization.
+#' @param nonnegative_normalization If TRUE, use column-sum normalization
+#' without centering when normalization is enabled. The default is FALSE.
+#' @return The preprocessed matrix or list of matrices.
 #' @keywords normalize
 #'
 #' @examples
@@ -39,20 +46,66 @@ normalizeData <- function(dataset, enable_normalization = TRUE, column_sum_norma
         if(column_sum_normalization){
           if(is.list(dataset)){
             dataset = lapply(dataset, FUN = function(x){
-                cs=colSums(x);cs=cs/min(cs)
+                cs=colSums(x)
+                
+                if (any(!is.finite(cs) | cs <= 0)) {
+                stop(
+                    "Column-sum normalization requires positive, finite column sums. ",
+                    "Please check your input data and gene filtering.",
+                    call. = FALSE
+                    )
+                }
+                
+                cs=cs/min(cs)
                 t(scale(t(sweep(x,2,cs,"/")),scale = FALSE))
             })
           }else{
-              cs=colSums(dataset);cs=cs/min(cs)
+              cs=colSums(dataset)
+                
+                if (any(!is.finite(cs) | cs <= 0)) {
+                stop(
+                    "Column-sum normalization requires positive, finite column sums. ",
+                    "Please check your input data and gene filtering.",
+                    call. = FALSE
+                    )
+                }
+                
+              cs=cs/min(cs)
               dataset = t(scale(t(sweep(dataset,2,cs,"/")),scale = FALSE))
           }
         }else{
           if(is.list(dataset)){
-            dataset = lapply(dataset, FUN = function(x){
-              scale(t(scale(t(x), scale = FALSE)))
-            })
+            #dataset = lapply(dataset, FUN = function(x){
+            #  scale(t(scale(t(x), scale = FALSE)))
+            #})
+              dataset = lapply(dataset, FUN = function(x){
+                x = scale(t(scale(t(x), scale = FALSE)))
+                s = attr(x, "scaled:scale")
+            
+                if (any(!is.finite(s) | s == 0)) {
+                    stop(
+                        "Column scaling encountered a zero or non-finite standard deviation after row centering. ",
+                        "Please check your input data and gene filtering.",
+                        call. = FALSE
+                    )
+                }
+            
+                x
+              })
+              
           } else{
-            dataset = scale(t(scale(t(dataset), scale = FALSE)))
+#            dataset = scale(t(scale(t(dataset), scale = FALSE)))
+                dataset = scale(t(scale(t(dataset), scale = FALSE)))
+                s = attr(dataset, "scaled:scale")
+                
+                if (any(!is.finite(s) | s == 0)) {
+                    stop(
+                        "Column scaling encountered a zero or non-finite standard deviation after row centering. ",
+                        "Please check your input data and gene filtering.",
+                        call. = FALSE
+                    )
+                }
+              
           }
         }
     }else{
@@ -113,6 +166,15 @@ columnSumScale <- function(x, block_bytes = 64 * 1024^2){
         return(x)
     }
     cs <- colSums(x)
+
+    if (any(!is.finite(cs) | cs <= 0)) {
+    stop(
+        "Column-sum normalization requires positive, finite column sums. ",
+        "Please check your input data and gene filtering.",
+        call. = FALSE
+        )
+    }
+    
     cs <- cs / min(cs)
     block <- max(1L, as.integer(block_bytes / (8 * max(p, 1L))))
     for(start in seq(1L, n, by = block)){

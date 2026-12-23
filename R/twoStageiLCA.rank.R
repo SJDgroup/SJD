@@ -6,23 +6,52 @@
 #' Then, fastICA is implemented on the score to extract the independent
 #' components.
 #'
-#' @param dataset A list of dataset to be analyzed
-#' @param group A list of grouping of the datasets, indicating the relationship between datasets
-#' @param weighting Weighting of each dataset, initialized to be NULL
-#' @param threshold The threshold used to cutoff the eigenvalues
-#' @param backup A backup variable, which permits the overselection of the components by BEMA
-#' @param total_number Total number of components will be extracted, if default value is set to NA, then BEMA will be used.
-#' @param plotting A boolean value to determine whether to plot the scree plot or not, default to be False
-#' @param proj_dataset The dataset(s) to be projected on. 
-#' @param proj_group A listed of boolean combinations indicating which groupings should be used for each projected dataset.The length of proj_group should match the length of proj_dataset, and the length of each concatenated boolean combination should match the length of the parameter group.
-#' @param enable_normalization An argument to decide whether to use normalizaiton or not,  default is TRUE
-#' @param column_sum_normalization An argument to decide whether to use column sum normalization or not, default it FALSE
-#' @param screen_prob A vector of probabilies for genes to be chosen
+#' @param dataset A list of matrices or data frames with common rows in the same order.
+#' @param group A list of integer vectors specifying the datasets in each grouping.
+#' @param weighting A numeric vector of positive, finite relative weights,
+#' with one weight per dataset in the order supplied in dataset.
+#' Rank estimation is performed independently of these weights.
+#' Following rank estimation, weights are applied to the initial
+#' PCA subspaces using their square roots, and the second stage
+#' of the decomposition is repeated with the estimated ranks fixed.
+#' ICA is subsequently performed on the resulting scores.
+#' The default is NULL, indicating no differential weighting.
+#' @param threshold A numeric vector of squared singular-value thresholds,
+#' one per grouping, used to select ranks in the second stage.
+#' @param backup A nonnegative integer specifying additional initial PCA dimensions.
+#' The default is zero.
+#' @param total_number An integer vector specifying initial PCA ranks for each dataset.
+#' If NULL (default), these ranks are estimated using BEMA.
+#' @param plotting If TRUE, display scree plots. The default is FALSE.
+#' @param proj_dataset An optional list of matrices or data frames to project.
+#' Use meaningful, unique gene row names to match genes.
+#' @param proj_group A list of logical vectors, one per projection dataset,
+#' with one logical value per grouping.
+#' @param enable_normalization If TRUE (default), apply normalization.
+#' If FALSE, apply row centering only.
+#' @param column_sum_normalization If TRUE, apply column-sum normalization
+#' when enable_normalization is TRUE. The default is FALSE.
+#' @param screen_prob A vector of gene-screening quantile thresholds,
+#' one per dataset. Only genes retained in all datasets are used.
+#' The default is NULL (no screening).
 #'
 #' @importFrom RSpectra svds
 #' @importFrom fastICA fastICA
 #'
-#' @return A list contains the component and the score of each dataset on every component after twoStageiLCA.rank algorithm
+#' @return A list containing linked_component_list (ICA gene loadings),
+#' score_list (fitted sample scores), proj_score_list (projected scores),
+#' pca_component_list (initial PCA loadings), projection_component_list
+#' (ICA projection matrices), and ica_score (fitted ICA models).
+#' Rank-one and zero-component groupings do not require an ICA model.
+#'
+#' @details Projection aligns shared genes before normalization.
+#' Use the same normalization settings for decomposition and projection.
+#' Scores represent relative sample embeddings within each dataset and
+#' are not necessarily calibrated to a common scale across datasets.
+#' If BEMA estimates zero initial dimensions and backup is zero,
+#' the first principal component is retained with a warning.
+#' Initial ranks exceeding the available SVD dimensions are capped
+#' with a warning. Individual groupings may still have rank zero.
 #'
 #' @keywords two-staged, rank, indepentdent, LCA
 #'
@@ -40,140 +69,263 @@
 #'
 #' @export
 
-twoStageiLCA.rank <- function(dataset, group, weighting = NULL, total_number = NULL, threshold, backup = 0, plotting = FALSE, proj_dataset = NULL, proj_group = NULL, enable_normalization = TRUE, column_sum_normalization = FALSE, screen_prob = NULL){
+twoStageiLCA.rank <- function(
+    dataset,
+    group,
+    weighting = NULL,
+    total_number = NULL,
+    threshold,
+    backup = 0,
+    plotting = FALSE,
+    proj_dataset = NULL,
+    proj_group = NULL,
+    enable_normalization = TRUE,
+    column_sum_normalization = FALSE,
+    screen_prob = NULL
+){
 
-    ## Obtain names for dataset, gene and samples
-    dataset_name = datasetNameExtractor(dataset)
-    gene_name = geneNameExtractor(dataset)
-    sample_name = sampleNameExtractor(dataset)
-    group_name = groupNameExtractor(group)
+    ## Perform two-stage PCA with automatic rank selection
+    twoStageLCA_out = twoStageLCA.rank(
+        dataset = dataset,
+        group = group,
+        weighting = weighting,
+        total_number = total_number,
+        threshold = threshold,
+        backup = backup,
+        plotting = plotting,
+        enable_normalization = enable_normalization,
+        column_sum_normalization = column_sum_normalization,
+        screen_prob = screen_prob
+    )
 
-    dataset = frameToMatrix(dataset)
-    if(!is.null(screen_prob)){
-        dataset = geneScreen(dataset, screen_prob)
-    }
+    ## Extract PCA loadings and scores
+    pca_component_list = twoStageLCA_out$linked_component_list
+    list_score = twoStageLCA_out$score_list
 
-    dataset = normalizeData(dataset, enable_normalization, column_sum_normalization)
-
-    ## Parameters to be initialized
-    N = length(dataset)
+    ## Initialize ICA outputs
     K = length(group)
-    p = nrow(dataset[[1]])
-    N_dataset = unlist(lapply(dataset, ncol))
 
-    ## Determine the number of components
+    list_component = vector("list", K)
+    projection_component_list = vector("list", K)
+    ica_score = vector("list", K)
 
-    ## compute the component for each dataset
-    data_comp_total = list()
+    ## Conduct pooled ICA within each grouping
+    for(i in seq_len(K)){
 
-    ## compute the total number of component each dataset has
-    data_comp_num = rep(0, N)
+        group_members = group[[i]]
 
-    ## Using BEMA to extract the number of components
-    for(i in 1 : N){
-        svd_temp = svd(dataset[[i]])
-        if(is.null(total_number)){
-            data_comp_num[i] = BEMA(svd_temp$d^2 / ncol(dataset[[i]]), p = nrow(dataset[[i]]), n = ncol(dataset[[i]])) + backup
-        }else{
-            data_comp_num[i] = total_number[i] + backup
-        }
-        data_comp_total[[i]] = svd_temp$u[, 1 : data_comp_num[i]]
-    }
+        ## Extract original PCA scores
+        group_pca_scores = lapply(group_members, function(j){
 
-    ## Output the component and scores
-    list_component = list()
-    list_score = list()
-    for(j in 1 : N){
-        list_score[[j]] = list()
-    }
+            twoStageLCA_out$score_list[[j]][[i]]
 
-    for(i in 1 : K){
-        list_component[[i]] = matrix(0, nrow = p, ncol = 1)
-        for(j in 1 : N){
-            list_score[[j]][[i]] = matrix(0, nrow = 1, ncol = N_dataset[j])
-        }
-    }
+        })
 
-    ## compute the components sequentially
-    for(i in 1 : K){
-        temp_comp = c()
-        for(j in group[[i]]){
-            temp_comp = cbind(temp_comp, data_comp_total[[j]])
+        ## Extract weights for this grouping
+        group_weighting = NULL
+
+        if(!is.null(weighting)){
+            group_weighting = weighting[group_members]
         }
 
-        ## Orthogonalize the component
-        if(i >= 2){
-            for(j in 1 : (i - 1)){
-                temp_comp = temp_comp - list_component[[j]] %*% (t(list_component[[j]]) %*% temp_comp)
-            }
-        }
+        ## Estimate a common ICA transformation
+        ica_res = fitGroupICA(
+            pca_component = pca_component_list[[i]],
+            pca_scores = group_pca_scores,
+            weighting = group_weighting
+        )
 
-        temp_comp_svd = svd(temp_comp)
-        if(plotting){
-            plot(temp_comp_svd$d^2, xlab = "index of eigenvalue", ylab = "eigenvalue", main = paste0("Group of Dataset: ", toString(group[[i]])), type = "o")
-        }
+        ## Store ICA loadings and projection matrices
+        list_component[[i]] = ica_res$component
 
-        index = which(temp_comp_svd$d^2 > threshold[i])
-        if(length(index) > 0){
-            list_component[[i]] = matrix(temp_comp_svd$u[, 1 : length(index)], nrow = p)
-            for(j in 1 : N){
-                data_comp_total[[j]] = data_comp_total[[j]] - list_component[[i]] %*% (t(list_component[[i]]) %*% data_comp_total[[j]])
-                # data_comp_total[[j]] = svd(data_comp_total[[j]])$u[, 1 : (ncol(data_comp_total[[j]]) - comp_num[i])]
-            }
+        projection_component_list[[i]] =
+            ica_res$projection
+
+        ## Retain fitted ICA model
+        ica_score[i] = list(ica_res$ica_model)
+
+        ## Store ICA sample scores
+        for(j in seq_along(group_members)){
+
+            list_score[[group_members[j]]][[i]] =
+                ica_res$score[[j]]
+
         }
     }
 
-    ## compute the score for each dataset
-    for(i in 1 : K){
-        for(j in 1 : N){
-            if (j %in% group[[i]]){
-                list_score[[j]][[i]] = t(list_component[[i]]) %*% dataset[[j]]
-            }
-        }
-    }
+    ## Assign names to ICA components
+    group_name = names(pca_component_list)
 
-    ## Conduct ICA on the extracted Scores
-    for(i in 1 : K){
-        for(j in 1 : N){
-            if(j %in% group[[i]] & nrow(list_score[[j]][[i]]) >= 2){
-                temp_ica_res = fastICA(t(list_score[[j]][[i]]), n.comp = nrow(list_score[[j]][[i]]))
-                list_score[[j]][[i]] = t(temp_ica_res$S)
-            }
-        }
-    }
+    gene_name = rownames(pca_component_list[[1]])
 
-    ## Assign name for components
-    list_component = compNameAssign(list_component, group_name)
-    list_component = geneNameAssign(list_component, gene_name)
-    list_score = scoreNameAssign(list_score, dataset_name, group_name)
-    list_score = sampleNameAssign(list_score, sample_name)
-    list_score = filterNAValue(list_score, dataset, group)
+    dataset_name = datasetNameExtractor(dataset)
+
+    sample_name = sampleNameExtractor(dataset)
+
+    list_component = compNameAssign(
+        list_component, group_name
+    )
+
+    list_component = geneNameAssign(
+        list_component, gene_name
+    )
+
+    projection_component_list = compNameAssign(
+        projection_component_list, group_name
+    )
+
+    projection_component_list = geneNameAssign(
+        projection_component_list, gene_name
+    )
+
+    names(ica_score) = names(list_component)
+
+    ## Assign names to ICA scores
+    list_score = scoreNameAssign(
+        list_score, dataset_name, group_name
+    )
+
+    list_score = sampleNameAssign(
+        list_score, sample_name
+    )
+
+    list_score = filterNAValue(
+        list_score, dataset, group
+    )
+
+
+### Prepare datasets for PVE calculation
+dataset_pve = frameToMatrix(dataset)
+
+if(!is.null(screen_prob)){
+    dataset_pve = geneScreen(
+        dataset_pve,
+        screen_prob
+    )
+}
+
+dataset_pve = normalizeData(
+    dataset_pve,
+    enable_normalization,
+    column_sum_normalization
+)
+
+## Obtain estimated grouping ranks
+comp_num = vapply(
+    pca_component_list,
+    function(x){
+        if(all(x == 0)){
+            return(0L)
+        }
+        ncol(x)
+    },
+    integer(1)
+)
+
+## Calculate PVE using final ICA loadings
+list_score = pveMultiple(
+    dataset_pve,
+    group,
+    comp_num,
+    list_score,
+    list_component
+)
 
     ## Project score
     proj_list_score = list()
+
     if(!is.null(proj_dataset)){
-        proj_sample_name = sampleNameExtractor(proj_dataset)
-        proj_dataset_name = datasetNameExtractor(proj_dataset)
+
+        ## Validate projection groupings
+        if(!is.list(proj_dataset) ||
+           is.data.frame(proj_dataset) ||
+           !is.list(proj_group) ||
+           length(proj_dataset) != length(proj_group)){
+
+            stop(
+                "proj_dataset and proj_group must be lists with matching lengths.",
+                call. = FALSE
+            )
+        }
+
+        for(i in seq_along(proj_group)){
+
+            if(!is.logical(proj_group[[i]]) ||
+               length(proj_group[[i]]) != K ||
+               anyNA(proj_group[[i]])){
+
+                stop(
+                    "Each projection grouping must contain one logical value per grouping.",
+                    call. = FALSE
+                )
+            }
+        }
+
+        proj_sample_name = sampleNameExtractor(
+            proj_dataset
+        )
+
+        proj_dataset_name = datasetNameExtractor(
+            proj_dataset
+        )
 
         proj_dataset = frameToMatrix(proj_dataset)
-        proj_dataset = normalizeData(proj_dataset, enable_normalization, column_sum_normalization)
-        proj_dataset = balanceData(proj_dataset)
 
-        for(i in 1 : length(proj_dataset)){
+        for(i in seq_along(proj_dataset)){
+
+            ## Align genes before normalization
+            aligned = alignProjectionGenes(
+                proj_dataset[[i]],
+                projection_component_list
+            )
+
+            proj_data_temp = normalizeData(
+                list(aligned$dataset),
+                enable_normalization,
+                column_sum_normalization
+            )[[1]]
+
+            proj_component_temp = aligned$component
+
             proj_list_score[[i]] = list()
-            for(j in 1 : length(proj_group[[i]])){
+
+            for(j in seq_len(K)){
+
                 if(proj_group[[i]][j]){
-                    proj_list_score[[i]][[j]] =  t(list_component[[j]]) %*% proj_dataset[[i]]
+
+                    proj_list_score[[i]][[j]] =
+                        crossprod(
+                            proj_component_temp[[j]],
+                            proj_data_temp
+                        )
+
                 }else{
+
                     proj_list_score[[i]][[j]] = NA
+
                 }
             }
         }
 
+        proj_list_score = scoreNameAssign(
+            proj_list_score,
+            proj_dataset_name,
+            group_name
+        )
 
-        proj_list_score = scoreNameAssign(proj_list_score, proj_dataset_name, group_name)
-        proj_list_score = sampleNameAssign(proj_list_score, proj_sample_name)
+        proj_list_score = sampleNameAssign(
+            proj_list_score,
+            proj_sample_name
+        )
     }
 
-    return(list(linked_component_list = list_component, score_list = list_score, proj_score_list = proj_list_score))
+    ## Return standardized ICA output
+    return(list(
+        linked_component_list = list_component,
+        score_list = list_score,
+        proj_score_list = proj_list_score,
+        pca_component_list = pca_component_list,
+        projection_component_list = projection_component_list,
+        ica_score = ica_score
+    ))
 }

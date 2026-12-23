@@ -9,7 +9,10 @@ weightData(dataset, weighting)
 \arguments{
 \item{dataset}{A list of data sets}
 
-\item{weighting}{A vector of weighting constant for each data set}
+\item{weighting}{A numeric vector of positive, finite relative weights,
+with one weight per dataset. Each matrix is multiplied by the square
+root of its corresponding weight. If NULL, the matrices are returned
+unchanged.}
 }
 \value{
 A list of weighted data sets
