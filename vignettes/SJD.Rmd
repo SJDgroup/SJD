@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Below is a demo of installing and running SJD package on simulated datasets. For analytical vignette using real data, please refer to Real Data Analysis [here](https://sjdgroup.github.io/SJD/articles/SJD.html).
+Below is a demo of installing and running SJD package on simulated datasets. For analytical vignette using real data, please refer to Real Data Analysis [here](https://sjdgroup.github.io/SJD/articles/StructralJointDecomposition.html).
 
 # Install and load `SJD` package
 
