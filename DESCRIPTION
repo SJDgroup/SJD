@@ -37,9 +37,11 @@ Suggests:
     AnnotationDbi,
     org.Hs.eg.db,
     org.Mm.eg.db,
-    org.Rn.eg.db
+    org.Rn.eg.db,
+    testthat (>= 3.0.0)
 VignetteBuilder: knitr
 URL: https://github.com/SJDgroup/SJD
 Config/roxygen2/version: 8.1.0
 Remotes: 
     github::Huber-group-EMBL/remart
+Config/testthat/edition: 3
